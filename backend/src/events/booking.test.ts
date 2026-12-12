@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import jwt from 'jsonwebtoken'
 import { PrismaClient } from '@prisma/client'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
@@ -85,5 +85,86 @@ describe('POST /api/events/:id/book — successful booking', () => {
     expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(0)
     await database.event.update({ where: { id: concert.id }, data: { ticketPrice: 2000 } })
     expect((await database.booking.findUniqueOrThrow({ where: { id: response.body.booking.id } })).totalPrice).toBe(3003)
+  })
+})
+
+describe('POST /api/events/:id/book — rejected bookings', () => {
+  it.each([
+    [{}, 'missing'],
+    [{ tickets: 0 }, 'zero'],
+    [{ tickets: -1 }, 'negative'],
+    [{ tickets: 1.5 }, 'fractional'],
+    [{ tickets: '2' }, 'string'],
+    [{ tickets: true }, 'boolean'],
+    [{ tickets: 2_147_483_648 }, 'integer overflow'],
+    [{ tickets: 1, userId: 'other-user' }, 'unsupported user ID'],
+  ])('rejects %s (%s) without changing seats or creating a booking', async (body, _reason) => {
+    const account = await user()
+    const concert = await event({ seats: 3 })
+    const response = await book(concert.id, tokenFor(account.id), body)
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('INVALID_TICKETS')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(3)
+    expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+  })
+
+  it('returns 404 when the event does not exist', async () => {
+    const account = await user()
+    const response = await book('missing-event', tokenFor(account.id), { tickets: 1 })
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('EVENT_NOT_FOUND')
+  })
+
+  it.each([
+    [{ dateTime: new Date('2020-01-01T12:00:00.000Z') }, 'past', 'EVENT_STARTED'],
+    [{ seats: 0 }, 'sold out', 'INSUFFICIENT_SEATS'],
+    [{ seats: 1 }, 'too few seats', 'INSUFFICIENT_SEATS'],
+  ])('rejects %s (%s) without changing stored data', async (options, reason, code) => {
+    const account = await user()
+    const concert = await event(options)
+    const before = (await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats
+    const response = await book(concert.id, tokenFor(account.id), { tickets: reason === 'too few seats' ? 2 : 1 })
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe(code)
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(before)
+    expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+  })
+
+  it('rejects an event starting exactly now', async () => {
+    const account = await user()
+    const now = new Date()
+    const concert = await event({ dateTime: now })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    try {
+      const response = await book(concert.id, tokenFor(account.id), { tickets: 1 })
+      expect(response.status).toBe(409)
+      expect(response.body.error.code).toBe('EVENT_STARTED')
+      expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(5)
+      expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('rejects a total price that exceeds the database integer range', async () => {
+    const account = await user()
+    const concert = await event({ seats: 2, price: 2_147_483_647 })
+    const response = await book(concert.id, tokenFor(account.id), { tickets: 2 })
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('PRICE_OVERFLOW')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(2)
+    expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+  })
+
+  it('requires authentication and ignores client-supplied price and status data', async () => {
+    const account = await user()
+    const concert = await event({ price: 1234 })
+    expect((await request(application).post(`/api/events/${concert.id}/book`).send({ tickets: 1 })).status).toBe(401)
+    const response = await book(concert.id, tokenFor(account.id), { tickets: 1, ticketPrice: 0,
+      totalPrice: 0, status: 'CANCELLED', availableSeats: 999 })
+    expect(response.status).toBe(400)
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(5)
+    expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
   })
 })
