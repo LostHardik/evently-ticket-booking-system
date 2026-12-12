@@ -93,3 +93,99 @@ describe('PostgreSQL models and relationships', () => {
     expect(await database.booking.findUnique({ where: { id: booking.id } })).toMatchObject({ userId: user.id, eventId: event.id })
   })
 })
+
+describe('PostgreSQL integrity', () => {
+  async function createUser() {
+    const user = await database.user.create({ data: {
+      name: 'Integrity user', email: `${randomUUID()}@example.test`, passwordHash: 'test-only-hash',
+    } })
+    userIds.push(user.id)
+    return user
+  }
+
+  async function createEvent() {
+    const event = await database.event.create({ data: eventData() })
+    eventIds.push(event.id)
+    return event
+  }
+
+  it('rejects a duplicate email', async () => {
+    const user = await createUser()
+    await expect(database.user.create({ data: {
+      name: 'Duplicate user', email: user.email, passwordHash: 'test-only-hash',
+    } })).rejects.toMatchObject({ code: 'P2002' })
+  })
+
+  it('rejects a duplicate event code and an update to an existing code', async () => {
+    const first = await createEvent()
+    const second = await createEvent()
+    await expect(database.event.create({ data: { ...eventData(), eventCode: first.eventCode } }))
+      .rejects.toMatchObject({ code: 'P2002' })
+    await expect(database.event.update({ where: { id: second.id }, data: { eventCode: first.eventCode } }))
+      .rejects.toMatchObject({ code: 'P2002' })
+  })
+
+  it('rejects bookings with missing users or events', async () => {
+    const user = await createUser()
+    const event = await createEvent()
+    await expect(database.booking.create({ data: {
+      userId: `missing-${randomUUID()}`, eventId: event.id, ticketQuantity: 1, totalPrice: 2500,
+    } })).rejects.toMatchObject({ code: 'P2003' })
+    await expect(database.booking.create({ data: {
+      userId: user.id, eventId: `missing-${randomUUID()}`, ticketQuantity: 1, totalPrice: 2500,
+    } })).rejects.toMatchObject({ code: 'P2003' })
+  })
+
+  it.each([
+    ['negative ticket price', { ticketPrice: -1 }],
+    ['negative available seats', { availableSeats: -1 }],
+  ])('rejects an event with %s', async (_description, invalid) => {
+    await expect(database.event.create({ data: { ...eventData(), ...invalid } })
+      .then((event) => { eventIds.push(event.id); return event })).rejects.toThrow()
+  })
+
+  it.each([0, -1])('rejects a booking quantity of %i', async (ticketQuantity) => {
+    const user = await createUser()
+    const event = await createEvent()
+    await expect(database.booking.create({ data: {
+      userId: user.id, eventId: event.id, ticketQuantity, totalPrice: 0,
+    } }).then((booking) => { bookingIds.push(booking.id); return booking })).rejects.toThrow()
+  })
+
+  it('rejects a negative booking total', async () => {
+    const user = await createUser()
+    const event = await createEvent()
+    await expect(database.booking.create({ data: {
+      userId: user.id, eventId: event.id, ticketQuantity: 1, totalPrice: -1,
+    } }).then((booking) => { bookingIds.push(booking.id); return booking })).rejects.toThrow()
+  })
+
+  it('rejects invalid database enum values', async () => {
+    await expect(database.$queryRawUnsafe('SELECT \'INVALID\'::"Role"')).rejects.toThrow()
+    await expect(database.$queryRawUnsafe('SELECT \'INVALID\'::"BookingStatus"')).rejects.toThrow()
+  })
+
+  it('preserves booking history when a linked user or event is deleted', async () => {
+    const user = await createUser()
+    const event = await createEvent()
+    const booking = await database.booking.create({ data: {
+      userId: user.id, eventId: event.id, ticketQuantity: 1, totalPrice: 2500,
+    } })
+    bookingIds.push(booking.id)
+
+    await expect(database.user.delete({ where: { id: user.id } })).rejects.toMatchObject({ code: 'P2003' })
+    await expect(database.event.delete({ where: { id: event.id } })).rejects.toMatchObject({ code: 'P2003' })
+    expect(await database.booking.findUnique({ where: { id: booking.id } })).not.toBeNull()
+  })
+
+  it('persists data after disconnecting and reconnecting', async () => {
+    const user = await createUser()
+    const secondClient = new PrismaClient({ datasources: { db: { url: testUrl } } })
+    try {
+      await secondClient.$connect()
+      expect(await secondClient.user.findUnique({ where: { id: user.id } })).toMatchObject({ email: user.email })
+    } finally {
+      await secondClient.$disconnect()
+    }
+  })
+})
