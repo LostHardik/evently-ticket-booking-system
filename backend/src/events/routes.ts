@@ -26,9 +26,10 @@ function details(body: unknown, creating: boolean): (EventFields & { availableSe
   }
   const dateTime = validDate(values.dateTime)
   const price = values.ticketPrice
-  if (!dateTime || typeof price !== 'number' || !Number.isFinite(price) || price < 0) return null
+  if (!dateTime || typeof price !== 'number' || !Number.isFinite(price) || price < 0
+    || !/^\d+(?:\.\d{1,2})?$/.test(String(price))) return null
   const paise = Math.round(price * 100)
-  if (paise > maxInteger || Math.abs(price * 100 - paise) > 1e-6) return null
+  if (paise > maxInteger) return null
   if (creating && (typeof values.availableSeats !== 'number' || !Number.isInteger(values.availableSeats)
     || values.availableSeats < 0 || values.availableSeats > maxInteger)) return null
   return { eventCode: (values.eventCode as string).trim().toUpperCase(), name: (values.name as string).trim(),
