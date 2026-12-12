@@ -3,6 +3,7 @@ import { Prisma, type Event, type PrismaClient } from '@prisma/client'
 import { authenticate, requireAdmin } from '../auth/middleware.js'
 
 const maxInteger = 2_147_483_647
+class EventStartedDuringBooking extends Error {}
 type EventFields = Pick<Event, 'eventCode' | 'name' | 'venue' | 'category' | 'dateTime' | 'ticketPrice'>
 
 function validDate(value: unknown): Date | null {
@@ -210,6 +211,7 @@ export function registerEventRoutes(application: Express, database: PrismaClient
           data: { availableSeats: { decrement: tickets } },
         })
         if (changed.count !== 1) return { kind: 'changed' } as const
+        if (event.dateTime <= new Date()) throw new EventStartedDuringBooking()
         const booking = await transaction.booking.create({ data: { userId: request.authenticatedUser!.id,
           eventId: event.id, ticketQuantity: tickets, totalPrice: event.ticketPrice * tickets } })
         return { kind: 'booked', booking, eventName: event.name } as const
@@ -231,6 +233,10 @@ export function registerEventRoutes(application: Express, database: PrismaClient
         totalPrice: result.booking.totalPrice / 100, bookedAt: result.booking.bookedAt.toISOString(),
         status: result.booking.status.toLowerCase() } })
     } catch (error) {
+      if (error instanceof EventStartedDuringBooking) {
+        response.status(409).json({ error: { code: 'EVENT_STARTED', message: 'Event has already started.' } })
+        return
+      }
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
         response.status(409).json({ error: { code: 'BOOKING_CONFLICT', message: 'Booking conflicted with another change. Please retry.' } })
         return
