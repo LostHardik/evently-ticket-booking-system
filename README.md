@@ -4,7 +4,7 @@ Event ticket booking system for the Incubyte assessment. The project uses a Reac
 
 ## Current status
 
-Phases F1–F6 include a responsive customer homepage at `/`, event details at `/events/:eventId`, personal booking history at `/my-bookings`, login and registration pages at `/login` and `/register`, and administrator pages at `/admin` and `/admin/events`. Customer and administrator views work with supplied collections and callbacks. The actual application reports that authentication, event, booking, cancellation, and administrator event services are not connected; it does not show sample records or create bookings. The Express API currently has a health endpoint only.
+Phases F1–F7 include a responsive customer homepage at `/`, event details at `/events/:eventId`, personal booking history at `/my-bookings`, login and registration pages at `/login` and `/register`, and guarded administrator management pages. Customer and administrator views work with supplied collections and callbacks. The actual application reports that authentication, event, booking, cancellation, and administrator event services are not connected; it does not show sample records or create bookings. The Express API currently has a health endpoint only. See [FRONTEND_AUDIT.md](FRONTEND_AUDIT.md) for feature and backend contract status.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ Open http://localhost:5173 for the homepage. My Bookings is at http://localhost:
 To verify the frontend:
 
 ```bash
-npm run test -w frontend
+npm run test -w frontend -- --maxWorkers=2
 npm run lint -w frontend
 npm run build -w frontend
 ```
@@ -35,6 +35,8 @@ npm run dev:api
 The API health endpoint is http://localhost:4000/api/health. PostgreSQL configuration is documented in `backend/.env.example`; the database integration is not implemented yet.
 
 The root `npm test` script also invokes backend tests. Backend test setup is outside the frontend phases, so use the frontend test command above for these phases.
+
+See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified frontend results and backend test limitation.
 
 ## Event discovery contract
 
@@ -55,11 +57,13 @@ All, Upcoming, Past events, and Cancelled are presentation filters. A confirmed 
 
 `/admin` and `/admin/events` share a responsive administrator layout and require supplied `authStatus: 'authenticated'` and `userRole: 'admin'` to render management content. Signed-out users receive a sign-in link with a safe internal return destination. Authenticated non-administrators see Access denied. These client-side checks are only presentation controls; the backend must independently authenticate and authorize administrator requests. No administrator account or role is hardcoded, and public registration cannot assign a role.
 
-The `AdminEventState` interface accepts `not-connected`, `loading`, `error`, or `ready` with a supplied event collection and `complete` flag. Both admin routes reuse one semantic event table. Event statuses are derived from event start time and available seats. Dashboard totals display only for a complete collection; unavailable or partial data displays an em dash. The future backend may need a protected endpoint for a complete administrator event listing because the assessment's public event endpoint lists only upcoming events. Create, edit, delete, and add-seats operations are reserved for Phase F7.
+The `AdminEventState` interface accepts `not-connected`, `loading`, `error`, or `ready` with a supplied event collection and `complete` flag. Both admin routes reuse one semantic event table. Event statuses are derived from event start time and available seats. Dashboard totals display only for a complete collection; unavailable or partial data displays an em dash. The future backend needs a protected endpoint for a complete administrator event listing because the assessment's public event endpoint lists only upcoming events.
+
+Phase F7 adds guarded creation at `/admin/events/new`, editing at `/admin/events/:eventId/edit`, and delete and add-seats dialogs from the event table. Create and edit share one validated form. Entered event date and time use UTC and become ISO 8601. Ticket prices use INR values with at most two decimal places. Creation accepts zero seats; seat additions require a positive integer. Updates never submit `availableSeats`; inventory increases use the dedicated add-seats callback. Successful mutations update the displayed collection only from returned service data. With no callback, each operation explains that its service is unconnected. The public read-only preview has no mutation actions.
 
 ## My AI Usage
 
-I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
+I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. In Phase F7, Codex read the assessment, wrote and ran separate RED tests for creating, editing, deleting, and adding seats, implemented each GREEN stage with local commits, added validation and access tests, and audited frontend and backend contracts. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
 Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
 
@@ -71,4 +75,5 @@ Every AI-assisted commit for this work includes the required co-author trailer. 
 - Phase F4 event details and booking interface: implemented for supplied event and booking service responses; real authentication and booking API pending.
 - Phase F5 personal booking history, filters, and cancellation interface: implemented for supplied records and callback responses; real authentication and cancellation API pending.
 - Phase F6 administrator dashboard and event listing: implemented for supplied role and event data; real authentication and protected administrator API pending.
+- Phase F7 administrator create, edit, delete and add-seats interface: implemented for supplied callbacks; real authenticated API and database integration pending.
 - PostgreSQL-backed API, token authentication, backend admin authorization, screenshots, and test report: pending.
