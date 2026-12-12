@@ -107,6 +107,10 @@ async function listEvents(database: PrismaClient, where: Prisma.EventWhereInput)
 }
 
 export function registerEventRoutes(application: Express, database: PrismaClient): void {
+  application.get('/api/admin/events', authenticate(database), requireAdmin, async (_request, response, next) => {
+    try { response.json(await listEvents(database, {})) } catch (error) { next(error) }
+  })
+
   application.get('/api/events', authenticate(database), async (_request, response, next) => {
     try {
       response.json(await listEvents(database, { dateTime: { gt: new Date() } }))
