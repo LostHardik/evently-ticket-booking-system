@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 interface CustomerLayoutProps {
   children: ReactNode
@@ -8,6 +8,7 @@ interface CustomerLayoutProps {
 }
 
 export default function CustomerLayout({ children, search, onSearchChange }: CustomerLayoutProps) {
+  const { pathname } = useLocation()
   return <div className="customer-page">
     <header className="customer-header">
       <div className="customer-container header-inner">
@@ -24,7 +25,8 @@ export default function CustomerLayout({ children, search, onSearchChange }: Cus
 
     <nav className="customer-nav" aria-label="Customer navigation">
       <div className="customer-container">
-        <a href="#upcoming-events">Explore Events</a>
+        <a href={pathname === '/' ? '#upcoming-events' : '/#upcoming-events'}>Explore Events</a>
+        <Link to="/my-bookings">My Bookings</Link>
       </div>
     </nav>
 

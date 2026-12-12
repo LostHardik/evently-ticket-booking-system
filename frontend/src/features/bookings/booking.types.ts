@@ -19,3 +19,19 @@ export type BookingResponse =
 
 export type SubmitBooking = (request: BookingRequest) => Promise<BookingResponse>
 export type AuthStatus = 'unavailable' | 'signed-out' | 'authenticated'
+
+export interface BookingRecord extends Omit<BookingConfirmation, 'status'> {
+  eventId: string
+  eventCategory?: string
+  eventVenue: string
+  eventDateTime: string
+  unitPrice: number
+  createdAt: string
+  status: 'confirmed' | 'cancelled'
+}
+
+export type BookingHistoryState =
+  | { status: 'not-connected' }
+  | { status: 'loading' }
+  | { status: 'error', message: string, onRetry?: () => void }
+  | { status: 'available', bookings: readonly BookingRecord[] }

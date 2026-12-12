@@ -182,3 +182,24 @@ a { color: inherit; }
 .booking-service-note a { color: #ad2540; font-weight: 700; }
 .booking-confirmation .event-details { margin: 23px 0; }
 .booking-confirmation .back-to-events { margin-bottom: 0; }
+.booking-confirmation .back-to-events + .back-to-events { margin-left: 20px; }
+
+.history-page { padding-block: 42px 80px; }
+.history-heading { margin-bottom: 28px; }
+.history-heading h1 { margin: 9px 0; color: #222632; font-size: clamp(30px, 4vw, 42px); letter-spacing: -1.3px; }
+.history-heading > p:last-child { margin: 0; color: #596474; }
+.history-list { display: grid; gap: 18px; }
+.history-card, .history-message { min-width: 0; border: 1px solid #e6e8ed; border-radius: 12px; padding: 26px; background: #fff; }
+.history-card-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.history-card-heading h2 { margin: 12px 0 0; color: #222632; font-size: 22px; }
+.booking-status { border-radius: 99px; padding: 6px 11px; font-size: 12px; font-weight: 700; }
+.booking-status-confirmed { background: #e9f7ef; color: #17603b; }
+.booking-status-cancelled { background: #f1f2f4; color: #4b5563; }
+.history-details { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.history-details dd { overflow-wrap: anywhere; }
+.history-message { color: #596474; line-height: 1.6; }
+.history-message p { margin: 0 0 12px; }
+.history-message a, .history-message button { color: #ad2540; font-weight: 700; }
+.history-message button { border: 1px solid #d93650; border-radius: 7px; padding: 8px 16px; background: #fff; }
+@media (max-width: 700px) { .history-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 500px) { .history-card-heading { flex-direction: column; } .history-details { grid-template-columns: minmax(0, 1fr); } .history-card, .history-message { padding: 20px; } }

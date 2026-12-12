@@ -80,6 +80,7 @@ function BookingPanelContent({ event, now = new Date(), getNow, authStatus = 'un
       <div><dt>Status</dt><dd>{confirmation.status}</dd></div>
     </dl>
     <Link className="back-to-events" to="/">Back to events</Link>
+    <Link className="back-to-events" to="/my-bookings">View My Bookings</Link>
   </section>
 
   return <section className="booking-panel" aria-labelledby="booking-heading">

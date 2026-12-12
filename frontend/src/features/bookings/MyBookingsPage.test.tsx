@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -27,7 +27,7 @@ describe('personal booking history', () => {
   it('does not reveal supplied bookings to signed-out customers', () => {
     renderBookings({ authStatus: 'signed-out', bookingState: { status: 'available', bookings: [booking] } })
     expect(screen.getByText(/sign in to view your bookings/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login?returnTo=%2Fmy-bookings')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /^sign in$/i })).toHaveAttribute('href', '/login?returnTo=%2Fmy-bookings')
     expect(screen.queryByText('Evening Concert')).not.toBeInTheDocument()
   })
 
@@ -55,7 +55,7 @@ describe('personal booking history', () => {
   it('shows an empty history with a route back to events', () => {
     renderBookings({ authStatus: 'authenticated', bookingState: { status: 'available', bookings: [] } })
     expect(screen.getByText('You have no bookings yet.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /explore events/i })).toHaveAttribute('href', '/')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /explore events/i })).toHaveAttribute('href', '/')
   })
 
   it('supports supplied loading and error states with a real retry callback', async () => {
