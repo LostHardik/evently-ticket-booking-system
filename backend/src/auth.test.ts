@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
+import { authenticate, requireAdmin } from './auth/middleware.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
 process.env.JWT_SECRET = randomBytes(48).toString('base64url')
@@ -115,5 +116,68 @@ describe('POST /api/auth/login', () => {
   ('rejects malformed login input', async (body) => {
     const response = await request(application).post('/api/auth/login').send(body)
     expect(response.status).toBe(400)
+  })
+})
+
+describe('authentication and administrator middleware', () => {
+  const protectedApplication = createApp((app) => {
+    app.get('/__test/customer', authenticate(database), (request, response) => response.json({ user: request.authenticatedUser }))
+    app.get('/__test/admin', authenticate(database), requireAdmin, (request, response) => response.json({ user: request.authenticatedUser }))
+  }, database)
+
+  async function account(role: 'USER' | 'ADMIN') {
+    const user = await database.user.create({ data: {
+      name: 'Protected user', email: email(), passwordHash: await bcrypt.hash('password123', 4), role,
+    } })
+    userIds.push(user.id)
+    return user
+  }
+
+  const tokenFor = (subject: string) => jwt.sign({}, process.env.JWT_SECRET!, { algorithm: 'HS256', subject, expiresIn: '1h' })
+
+  it('accepts a valid Bearer token and attaches safe user information', async () => {
+    const user = await account('USER')
+    const response = await request(protectedApplication).get('/__test/customer').set('Authorization', `Bearer ${tokenFor(user.id)}`)
+    expect(response.status).toBe(200)
+    expect(response.body.user).toEqual({ id: user.id, name: user.name, email: user.email, role: 'USER' })
+    expect(JSON.stringify(response.body)).not.toContain('passwordHash')
+  })
+
+  it.each([undefined, 'Bearer', 'Basic abc', 'Bearer token extra'])('rejects a missing or malformed header', async (header) => {
+    const requestBuilder = request(protectedApplication).get('/__test/customer')
+    const response = await (header ? requestBuilder.set('Authorization', header) : requestBuilder)
+    expect(response.status).toBe(401)
+  })
+
+  it('rejects an invalid signature, expired token, and unsigned token', async () => {
+    const user = await account('USER')
+    const invalid = jwt.sign({}, randomBytes(48), { algorithm: 'HS256', subject: user.id, expiresIn: '1h' })
+    const expired = jwt.sign({}, process.env.JWT_SECRET!, { algorithm: 'HS256', subject: user.id, expiresIn: -1 })
+    const unsigned = `${Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id })).toString('base64url')}.`
+    for (const token of [invalid, expired, unsigned]) {
+      expect((await request(protectedApplication).get('/__test/customer').set('Authorization', `Bearer ${token}`)).status).toBe(401)
+    }
+  })
+
+  it('rejects a missing user and an invalid token subject', async () => {
+    const missing = tokenFor(randomUUID())
+    const invalidSubject = jwt.sign({ sub: 5 }, process.env.JWT_SECRET!, { algorithm: 'HS256', expiresIn: '1h' })
+    for (const token of [missing, invalidSubject]) {
+      expect((await request(protectedApplication).get('/__test/customer').set('Authorization', `Bearer ${token}`)).status).toBe(401)
+    }
+  })
+
+  it('rejects USER accounts on an admin route and unauthenticated admin requests', async () => {
+    const user = await account('USER')
+    expect((await request(protectedApplication).get('/__test/admin')).status).toBe(401)
+    expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${tokenFor(user.id)}`)).status).toBe(403)
+  })
+
+  it('allows ADMIN and responds to a later database role change', async () => {
+    const user = await account('ADMIN')
+    const token = tokenFor(user.id)
+    expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${token}`)).status).toBe(200)
+    await database.user.update({ where: { id: user.id }, data: { role: 'USER' } })
+    expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${token}`)).status).toBe(403)
   })
 })
