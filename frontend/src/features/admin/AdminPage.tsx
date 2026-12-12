@@ -31,6 +31,6 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
     {eventState.status === 'loading' && <div className="admin-data-message" role="status">Loading events…</div>}
     {eventState.status === 'error' && <div className="admin-data-message"><p role="alert">{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
     {eventState.status === 'ready' && events.length === 0 && <div className="admin-data-message"><p>No events have been created yet.</p></div>}
-    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} /></section>}
+    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} /></section>}
   </AdminLayout>
 }

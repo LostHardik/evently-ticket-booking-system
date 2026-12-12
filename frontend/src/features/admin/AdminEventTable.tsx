@@ -1,9 +1,11 @@
 import { formatEventDate, formatPrice, getAvailability } from '../events/eventPresentation'
 import type { Event } from '../events/event.types'
+import { Link } from 'react-router-dom'
 
 interface AdminEventTableProps {
   events: readonly Event[]
   now: Date
+  management?: boolean
 }
 
 function eventStatus(event: Event, now: Date): string {
@@ -11,14 +13,14 @@ function eventStatus(event: Event, now: Date): string {
   return getAvailability(event, now).status === 'Sold out' ? 'Sold out' : 'Upcoming'
 }
 
-export default function AdminEventTable({ events, now }: AdminEventTableProps) {
+export default function AdminEventTable({ events, now, management = false }: AdminEventTableProps) {
   return <div className="admin-table-scroll" tabIndex={0} aria-label="Scrollable event table">
     <table className="admin-event-table" aria-label="Events">
-      <thead><tr><th scope="col">Event</th><th scope="col">Code</th><th scope="col">Category</th><th scope="col">Venue</th><th scope="col">Date and time</th><th scope="col">Ticket price</th><th scope="col">Available seats</th><th scope="col">Status</th></tr></thead>
+      <thead><tr><th scope="col">Event</th><th scope="col">Code</th><th scope="col">Category</th><th scope="col">Venue</th><th scope="col">Date and time</th><th scope="col">Ticket price</th><th scope="col">Available seats</th><th scope="col">Status</th>{management && <th scope="col">Actions</th>}</tr></thead>
       <tbody>{events.map(event => {
         const status = eventStatus(event, now)
         return <tr key={event.id}>
-          <th scope="row">{event.name}</th><td>{event.eventCode}</td><td>{event.category}</td><td>{event.venue}</td><td>{formatEventDate(event.dateTime)}</td><td>{formatPrice(event.ticketPrice)}</td><td>{event.availableSeats}</td><td><span className={`admin-event-status admin-event-status-${status.toLowerCase().replace(' ', '-')}`}>{status}</span></td>
+          <th scope="row">{event.name}</th><td>{event.eventCode}</td><td>{event.category}</td><td>{event.venue}</td><td>{formatEventDate(event.dateTime)}</td><td>{formatPrice(event.ticketPrice)}</td><td>{event.availableSeats}</td><td><span className={`admin-event-status admin-event-status-${status.toLowerCase().replace(' ', '-')}`}>{status}</span></td>{management && <td><Link to={`/admin/events/${encodeURIComponent(event.id)}/edit`}>Edit event</Link></td>}
         </tr>
       })}</tbody>
     </table>

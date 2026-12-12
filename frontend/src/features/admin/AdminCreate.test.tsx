@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,15 +10,15 @@ function renderCreate(onCreateEvent: CreateEvent | null = vi.fn()) {
   return userEvent.setup()
 }
 
-async function fillForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByRole('textbox', { name: 'Event name' }), '  Jazz Night  ')
-  await user.type(screen.getByRole('textbox', { name: 'Event code' }), '  JAZZ-1  ')
-  await user.type(screen.getByRole('textbox', { name: 'Category' }), ' Music ')
-  await user.type(screen.getByRole('textbox', { name: 'Venue' }), ' Main Hall ')
-  await user.type(screen.getByLabelText('Event date'), '2028-06-02')
-  await user.type(screen.getByLabelText('Event time'), '18:30')
-  await user.type(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }), '0')
-  await user.type(screen.getByRole('spinbutton', { name: 'Initial available seats' }), '0')
+function fillForm() {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Event name' }), { target: { value: '  Jazz Night  ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Event code' }), { target: { value: '  JAZZ-1  ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Category' }), { target: { value: ' Music ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Venue' }), { target: { value: ' Main Hall ' } })
+  fireEvent.change(screen.getByLabelText('Event date'), { target: { value: '2028-06-02' } })
+  fireEvent.change(screen.getByLabelText('Event time'), { target: { value: '18:30' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }), { target: { value: '0' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Initial available seats' }), { target: { value: '0' } })
 }
 
 describe('administrator event creation', () => {
@@ -33,7 +33,7 @@ describe('administrator event creation', () => {
   it('rejects whitespace, invalid date, price and seat values', async () => {
     const user = renderCreate()
     await user.click(screen.getByRole('link', { name: 'Create event' }))
-    await fillForm(user)
+    fillForm()
     await user.clear(screen.getByRole('textbox', { name: 'Event name' }))
     await user.type(screen.getByRole('textbox', { name: 'Event name' }), '   ')
     await user.clear(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }))
@@ -50,7 +50,7 @@ describe('administrator event creation', () => {
     const onCreateEvent = vi.fn().mockResolvedValue({ ok: true, event: { id: 'server-42', eventCode: 'JAZZ-1', name: 'Jazz Night', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00.000Z', ticketPrice: 0, availableSeats: 0 } })
     const user = renderCreate(onCreateEvent)
     await user.click(screen.getByRole('link', { name: 'Create event' }))
-    await fillForm(user)
+    fillForm()
     await user.click(screen.getByRole('button', { name: 'Create event' }))
     expect(onCreateEvent).toHaveBeenCalledWith({ name: 'Jazz Night', eventCode: 'JAZZ-1', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00.000Z', ticketPrice: 0, availableSeats: 0 })
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument()
@@ -68,7 +68,7 @@ describe('administrator event creation', () => {
     const onCreateEvent = vi.fn().mockResolvedValue({ ok: false, reason: 'DUPLICATE_CODE', message: 'Code already exists' })
     const user = renderCreate(onCreateEvent)
     await user.click(screen.getByRole('link', { name: 'Create event' }))
-    await fillForm(user)
+    fillForm()
     await user.click(screen.getByRole('button', { name: 'Create event' }))
     expect(await screen.findByText('Code already exists')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Event code' })).toHaveValue('  JAZZ-1  ')

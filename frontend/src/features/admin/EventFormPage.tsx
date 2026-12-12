@@ -2,41 +2,55 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
 import { validateEvent, type EventFormErrors, type EventFormValues } from './eventValidation'
-import type { CreateEvent, EventInput } from './admin.types'
+import type { CreateEvent, EventDetailsInput, EventInput, UpdateEvent } from './admin.types'
+import type { Event } from '../events/event.types'
 
 const initialValues: EventFormValues = { name: '', eventCode: '', category: '', venue: '', date: '', time: '', ticketPrice: '', availableSeats: '' }
 
 interface EventFormPageProps {
   onCreateEvent?: CreateEvent
-  onCreated: (event: EventInput & { id: string }) => void
+  onUpdateEvent?: UpdateEvent
+  existingEvent?: Event
+  onSaved: (event: Event) => void
 }
 
-export default function EventFormPage({ onCreateEvent, onCreated }: EventFormPageProps) {
+export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEvent, onSaved }: EventFormPageProps) {
   const navigate = useNavigate()
-  const [values, setValues] = useState(initialValues)
+  const [values, setValues] = useState<EventFormValues>(() => existingEvent ? {
+    name: existingEvent.name, eventCode: existingEvent.eventCode, category: existingEvent.category, venue: existingEvent.venue,
+    date: new Date(existingEvent.dateTime).toISOString().slice(0, 10), time: new Date(existingEvent.dateTime).toISOString().slice(11, 16),
+    ticketPrice: String(existingEvent.ticketPrice), availableSeats: String(existingEvent.availableSeats),
+  } : initialValues)
   const [errors, setErrors] = useState<EventFormErrors>({})
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState(false)
+  const service = existingEvent ? onUpdateEvent : onCreateEvent
+  const title = existingEvent ? 'Edit event' : 'Create event'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending || !onCreateEvent) return
-    const result = validateEvent(values, true)
+    if (pending || !service) return
+    const result = validateEvent(values, !existingEvent)
     setErrors(result.errors)
     if (!result.input) return
     setPending(true)
     setMessage('')
     try {
-      const response = await onCreateEvent(result.input as EventInput)
+      const response = existingEvent
+        ? await onUpdateEvent!(existingEvent.id, result.input as EventDetailsInput)
+        : await onCreateEvent!(result.input as EventInput)
       if (response.ok) {
-        onCreated(response.event)
+        onSaved(response.event)
         navigate('/admin/events')
       } else {
         if (response.reason === 'DUPLICATE_CODE') setErrors(previous => ({ ...previous, eventCode: response.message }))
-        else setMessage(response.message)
+        else {
+          setMessage(response.message)
+          if (response.fieldErrors) setErrors(previous => ({ ...previous, ...response.fieldErrors, date: response.fieldErrors?.dateTime }))
+        }
       }
     } catch {
-      setMessage('Event creation failed. Please try again.')
+      setMessage(`Event ${existingEvent ? 'update' : 'creation'} failed. Please try again.`)
     } finally {
       setPending(false)
     }
@@ -46,14 +60,14 @@ export default function EventFormPage({ onCreateEvent, onCreated }: EventFormPag
     const id = `event-${key}`
     return <div className="admin-form-field" key={key}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={values[key]} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${id}-error` : undefined} disabled={pending} onChange={event => { setValues(previous => ({ ...previous, [key]: event.target.value })); setErrors(previous => ({ ...previous, [key]: undefined })); setMessage('') }} />
+      <input id={id} type={type} step={type === 'number' ? key === 'ticketPrice' ? '0.01' : '1' : undefined} value={values[key]} aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${id}-error` : undefined} disabled={pending} onChange={event => { setValues(previous => ({ ...previous, [key]: event.target.value })); setErrors(previous => ({ ...previous, [key]: undefined })); setMessage('') }} />
       {errors[key] && <span id={`${id}-error`} className="admin-field-error">{errors[key]}</span>}
     </div>
   }
 
-  return <AdminLayout title="Create event">
-    <h1>Create event</h1>
-    {!onCreateEvent && <p className="admin-form-notice">Event creation service is not connected yet.</p>}
+  return <AdminLayout title={title}>
+    <h1>{title}</h1>
+    {!service && <p className="admin-form-notice">Event {existingEvent ? 'update' : 'creation'} service is not connected yet.</p>}
     <form className="admin-event-form" noValidate onSubmit={submit}>
       {field('name', 'Event name')}
       {field('eventCode', 'Event code')}
@@ -62,9 +76,9 @@ export default function EventFormPage({ onCreateEvent, onCreated }: EventFormPag
       {field('date', 'Event date', 'date')}
       {field('time', 'Event time', 'time')}
       {field('ticketPrice', 'Ticket price (INR)', 'number')}
-      {field('availableSeats', 'Initial available seats', 'number')}
+      {!existingEvent && field('availableSeats', 'Initial available seats', 'number')}
       {message && <p role="alert" className="admin-field-error">{message}</p>}
-      <div className="admin-form-actions"><Link to="/admin/events">Cancel</Link><button type="submit" disabled={!onCreateEvent || pending}>{pending ? 'Creating…' : 'Create event'}</button></div>
+      <div className="admin-form-actions"><Link to="/admin/events">Cancel</Link><button type="submit" disabled={!service || pending}>{pending ? 'Saving…' : existingEvent ? 'Save changes' : 'Create event'}</button></div>
     </form>
   </AdminLayout>
 }

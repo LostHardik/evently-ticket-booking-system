@@ -85,7 +85,8 @@ describe('administrator event dashboard', () => {
     expect(screen.getByRole('table', { name: /events/i })).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(5)
     expect(screen.getByRole('link', { name: 'Create event' })).toHaveAttribute('href', '/admin/events/new')
-    for (const action of ['Edit event', 'Delete event', 'Add seats']) {
+    expect(screen.getAllByRole('link', { name: 'Edit event' })).toHaveLength(events.length)
+    for (const action of ['Delete event', 'Add seats']) {
       expect(screen.queryByRole('button', { name: action })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: action })).not.toBeInTheDocument()
     }
