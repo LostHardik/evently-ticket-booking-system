@@ -50,6 +50,15 @@ afterAll(async () => {
 })
 
 describe('GET /api/events', () => {
+  it('loads one event by ID for a direct details route', async () => {
+    const stored = await event({ name: 'Direct details' })
+    try {
+      const response = await get(`/api/events/${stored.id}`)
+      expect(response.status).toBe(200)
+      expect(response.body.event).toMatchObject({ id: stored.id, name: 'Direct details', ticketPrice: 12.34 })
+      expect((await get('/api/events/missing')).status).toBe(404)
+    } finally { await database.event.delete({ where: { id: stored.id } }) }
+  })
   it('requires a valid JWT for listing and search', async () => {
     expect((await request(application).get('/api/events')).status).toBe(401)
     expect((await request(application).get('/api/events/search')).status).toBe(401)
