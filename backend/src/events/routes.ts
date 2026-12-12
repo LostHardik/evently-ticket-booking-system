@@ -105,7 +105,7 @@ async function listEvents(database: PrismaClient, where: Prisma.EventWhereInput)
 }
 
 export function registerEventRoutes(application: Express, database: PrismaClient): void {
-  application.get('/api/events', async (_request, response, next) => {
+  application.get('/api/events', authenticate(database), async (_request, response, next) => {
     try {
       response.json(await listEvents(database, { dateTime: { gt: new Date() } }))
     } catch (error) {
@@ -113,7 +113,7 @@ export function registerEventRoutes(application: Express, database: PrismaClient
     }
   })
 
-  application.get('/api/events/search', async (request, response, next) => {
+  application.get('/api/events/search', authenticate(database), async (request, response, next) => {
     const where = searchWhere(request.query, new Date())
     if (typeof where === 'string') {
       response.status(400).json({ error: { code: 'INVALID_FILTER', message: where } })

@@ -79,7 +79,7 @@ describe('GET /api/events', () => {
   })
 
   it('excludes an event starting at the exact current instant', async () => {
-    const now = new Date('2099-12-31T12:00:00.000Z')
+    const now = new Date()
     const startingNow = await event({ dateTime: now, name: 'Starting now' })
     const startingLater = await event({ dateTime: new Date(now.getTime() + 1), name: 'Starting later' })
     vi.useFakeTimers({ toFake: ['Date'] })
