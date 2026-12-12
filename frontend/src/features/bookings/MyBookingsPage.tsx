@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CustomerLayout from '../home/CustomerLayout'
 import { formatEventDate, formatPrice } from '../events/eventPresentation'
 import type { AuthStatus, BookingHistoryState, BookingRecord, CancelBooking } from './booking.types'
 import { canCancelBooking, filterBookings, type BookingFilter } from './bookingRules'
+import CancelBookingDialog from './CancelBookingDialog'
 
 interface MyBookingsPageProps {
   authStatus?: AuthStatus
@@ -13,7 +14,16 @@ interface MyBookingsPageProps {
   getNow?: () => Date
 }
 
-function BookingCard({ booking, canCancel, onSelect }: { booking: BookingRecord, canCancel: boolean, onSelect: () => void }) {
+const cancellationMessages = {
+  AUTH_REQUIRED: 'Sign in is required to cancel this booking.',
+  BOOKING_NOT_FOUND: 'This booking could not be found.',
+  NOT_PERMITTED: 'Cancellation is not permitted for this booking.',
+  ALREADY_CANCELLED: 'This booking is already cancelled.',
+  EVENT_STARTED: 'This event has started. Cancellation is no longer available.',
+  REQUEST_FAILED: 'Cancellation request failed. Please try again.',
+} as const
+
+function BookingCard({ booking, canCancel, onSelect }: { booking: BookingRecord, canCancel: boolean, onSelect: (trigger: HTMLButtonElement) => void }) {
   return <article className="history-card">
     <div className="history-card-heading">
       <div>
@@ -30,31 +40,78 @@ function BookingCard({ booking, canCancel, onSelect }: { booking: BookingRecord,
       <div><dt>Confirmed total</dt><dd>{formatPrice(booking.totalPrice)}</dd></div>
       <div><dt>Booked on</dt><dd>{formatEventDate(booking.createdAt)}</dd></div>
     </dl>
-    {canCancel && <button className="cancel-booking" type="button" onClick={onSelect}>Cancel booking</button>}
+    {canCancel && <button className="cancel-booking" type="button" onClick={event => onSelect(event.currentTarget)}>Cancel booking</button>}
   </article>
 }
 
-export default function MyBookingsPage({ authStatus = 'unavailable', bookingState, onCancel, now = new Date() }: MyBookingsPageProps) {
+export default function MyBookingsPage({ authStatus = 'unavailable', bookingState, onCancel, now = new Date(), getNow }: MyBookingsPageProps) {
   const [filter, setFilter] = useState<BookingFilter>('all')
   const [selected, setSelected] = useState<BookingRecord | null>(null)
+  const [updated, setUpdated] = useState<Record<string, BookingRecord>>({})
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const pendingGuard = useRef(false)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const availableBookings = bookingState.status === 'available' ? bookingState.bookings.map(booking => updated[booking.id] ?? booking) : []
+
+  function closeDialog() {
+    if (pendingGuard.current) return
+    triggerRef.current?.focus()
+    setSelected(null)
+    setError('')
+  }
+
+  async function confirmCancellation() {
+    if (pendingGuard.current || !selected) return
+    const current = availableBookings.find(booking => booking.id === selected.id)
+    if (authStatus !== 'authenticated') { setError(cancellationMessages.AUTH_REQUIRED); return }
+    if (!onCancel) { setError('Cancellation service is not connected yet.'); return }
+    if (!current) { setError(cancellationMessages.BOOKING_NOT_FOUND); return }
+    if (!canCancelBooking(current, getNow?.() ?? new Date())) {
+      setError(current.status === 'cancelled' ? cancellationMessages.ALREADY_CANCELLED : cancellationMessages.EVENT_STARTED)
+      return
+    }
+    pendingGuard.current = true
+    setPending(true)
+    setError('')
+    try {
+      const response = await onCancel({ bookingId: current.id })
+      if (response.ok && response.booking.id === current.id && response.booking.status === 'cancelled') {
+        setUpdated(previous => ({ ...previous, [current.id]: response.booking }))
+        setSuccess('Booking cancelled successfully.')
+        setSelected(null)
+      } else if (response.ok) {
+        setError(cancellationMessages.REQUEST_FAILED)
+      } else {
+        setError(cancellationMessages[response.reason])
+      }
+    } catch {
+      setError(cancellationMessages.REQUEST_FAILED)
+    } finally {
+      pendingGuard.current = false
+      setPending(false)
+    }
+  }
   let content
   if (authStatus === 'unavailable') content = <div className="history-message"><p>Authentication is not connected yet.</p></div>
   else if (authStatus === 'signed-out') content = <div className="history-message"><p>Sign in to view your bookings.</p><Link to="/login?returnTo=%2Fmy-bookings">Sign in</Link></div>
   else if (bookingState.status === 'not-connected') content = <div className="history-message"><p>Booking history is not available yet. The service is not connected.</p></div>
   else if (bookingState.status === 'loading') content = <div className="history-message" role="status">Loading your bookings…</div>
   else if (bookingState.status === 'error') content = <div className="history-message"><p role="alert">{bookingState.message}</p>{bookingState.onRetry && <button type="button" onClick={bookingState.onRetry}>Retry</button>}</div>
-  else if (!bookingState.bookings.length) content = <div className="history-message"><p>You have no bookings yet.</p><Link to="/">Explore events</Link></div>
+  else if (!availableBookings.length) content = <div className="history-message"><p>You have no bookings yet.</p><Link to="/">Explore events</Link></div>
   else {
-    const matching = filterBookings(bookingState.bookings, filter, now)
+    const matching = filterBookings(availableBookings, filter, now)
     content = <>
+      {success && <p className="cancel-success" role="status">{success}</p>}
       <div className="history-filters" role="group" aria-label="Booking filters">
         {([['all', 'All bookings'], ['upcoming', 'Upcoming'], ['past', 'Past events'], ['cancelled', 'Cancelled']] as const).map(([value, label]) =>
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
       {!onCancel && <p className="booking-service-note">Cancellation service is not connected yet.</p>}
-      {matching.length ? <div className="history-list">{[...matching].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(booking => <BookingCard key={booking.id} booking={booking} canCancel={!!onCancel && canCancelBooking(booking, now)} onSelect={() => setSelected(booking)} />)}</div>
+      {matching.length ? <div className="history-list">{[...matching].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(booking => <BookingCard key={booking.id} booking={booking} canCancel={!!onCancel && canCancelBooking(booking, now)} onSelect={trigger => { triggerRef.current = trigger; setSelected(booking); setError(''); setSuccess('') }} />)}</div>
         : <div className="history-message"><p>No bookings match this filter.</p><button type="button" onClick={() => setFilter('all')}>Show all bookings</button></div>}
-      {selected && <div className="cancel-dialog-backdrop"><div className="cancel-dialog" role="dialog" aria-modal="true" aria-label="Cancel booking?"><h2>Cancel booking?</h2><p>{selected.eventName} · {selected.id}</p><button type="button" onClick={() => setSelected(null)}>Keep booking</button></div></div>}
+      {selected && <CancelBookingDialog booking={selected} pending={pending} error={error} onClose={closeDialog} onConfirm={confirmCancellation} />}
     </>
   }
 
