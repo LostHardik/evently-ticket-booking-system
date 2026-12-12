@@ -101,3 +101,53 @@ describe('POST /api/events', () => {
     expect(await database.event.count({ where: { eventCode: body.eventCode } })).toBe(0)
   })
 })
+
+describe('PUT /api/events/:id', () => {
+  async function storedEvent() {
+    return database.event.create({ data: { eventCode: eventCode(), name: 'Before', venue: 'Old hall',
+      category: 'Music', dateTime: new Date('2030-06-01T18:30:00.000Z'), ticketPrice: 1234, availableSeats: 20 } })
+  }
+
+  it('updates details in PostgreSQL, retains its code and inventory, and preserves booking snapshots', async () => {
+    const event = await storedEvent()
+    const booking = await database.booking.create({ data: { eventId: event.id, userId: userIds[1],
+      ticketQuantity: 2, totalPrice: 2468 } })
+    const { availableSeats: _seats, ...body } = input()
+    const response = await request(application).put(`/api/events/${event.id}`).set('Authorization', admin)
+      .send({ ...body, eventCode: event.eventCode, ticketPrice: 25.50 })
+    expect(response.status).toBe(200)
+    expect(response.body.event).toMatchObject({ id: event.id, eventCode: event.eventCode, name: 'Test concert',
+      ticketPrice: 25.5, availableSeats: 20 })
+    expect(await database.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({
+      name: 'Test concert', ticketPrice: 2550, availableSeats: 20 })
+    expect((await database.booking.findUniqueOrThrow({ where: { id: booking.id } })).totalPrice).toBe(2468)
+  })
+
+  it('returns 404 for a missing event', async () => {
+    const { availableSeats: _seats, ...body } = input()
+    expect((await request(application).put('/api/events/missing-event').set('Authorization', admin).send(body)).status).toBe(404)
+  })
+
+  it('rejects duplicate codes and invalid updates without changing stored values', async () => {
+    const event = await storedEvent()
+    const other = await storedEvent()
+    const { availableSeats: _seats, ...body } = input()
+    const duplicate = await request(application).put(`/api/events/${event.id}`).set('Authorization', admin)
+      .send({ ...body, eventCode: other.eventCode.toLowerCase() })
+    expect(duplicate.status).toBe(409)
+    for (const change of [{ name: ' ' }, { ticketPrice: 0.001 }, { id: 'client-id' }, { availableSeats: 100 }]) {
+      expect((await request(application).put(`/api/events/${event.id}`).set('Authorization', admin)
+        .send({ ...body, ...change })).status).toBe(400)
+    }
+    expect(await database.event.findUniqueOrThrow({ where: { id: event.id } })).toMatchObject({
+      name: 'Before', eventCode: event.eventCode, ticketPrice: 1234, availableSeats: 20 })
+  })
+
+  it('requires authentication and ADMIN role', async () => {
+    const event = await storedEvent()
+    const { availableSeats: _seats, ...body } = input()
+    expect((await request(application).put(`/api/events/${event.id}`).send(body)).status).toBe(401)
+    expect((await request(application).put(`/api/events/${event.id}`).set('Authorization', customer).send(body)).status).toBe(403)
+    expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).name).toBe('Before')
+  })
+})
