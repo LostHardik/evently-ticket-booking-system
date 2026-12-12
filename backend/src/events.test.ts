@@ -151,3 +151,40 @@ describe('PUT /api/events/:id', () => {
     expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).name).toBe('Before')
   })
 })
+
+describe('DELETE /api/events/:id', () => {
+  async function storedEvent() {
+    return database.event.create({ data: { eventCode: eventCode(), name: 'Delete target', venue: 'Hall',
+      category: 'Music', dateTime: new Date('2030-06-01T18:30:00.000Z'), ticketPrice: 1234, availableSeats: 20 } })
+  }
+
+  it('deletes an unbooked event and returns an empty 204 response', async () => {
+    const event = await storedEvent()
+    const response = await request(application).delete(`/api/events/${event.id}`).set('Authorization', admin)
+    expect(response.status).toBe(204)
+    expect(response.text).toBe('')
+    expect(await database.event.findUnique({ where: { id: event.id } })).toBeNull()
+  })
+
+  it('returns 404 for a missing event', async () => {
+    expect((await request(application).delete('/api/events/missing-event').set('Authorization', admin)).status).toBe(404)
+  })
+
+  it('rejects deletion when bookings exist and preserves both records', async () => {
+    const event = await storedEvent()
+    const booking = await database.booking.create({ data: { eventId: event.id, userId: userIds[1],
+      ticketQuantity: 1, totalPrice: 1234 } })
+    const response = await request(application).delete(`/api/events/${event.id}`).set('Authorization', admin)
+    expect(response.status).toBe(409)
+    expect(response.body.error.message).toMatch(/booking/i)
+    expect(await database.event.findUnique({ where: { id: event.id } })).not.toBeNull()
+    expect(await database.booking.findUnique({ where: { id: booking.id } })).not.toBeNull()
+  })
+
+  it('requires authentication and ADMIN role without deleting the event', async () => {
+    const event = await storedEvent()
+    expect((await request(application).delete(`/api/events/${event.id}`)).status).toBe(401)
+    expect((await request(application).delete(`/api/events/${event.id}`).set('Authorization', customer)).status).toBe(403)
+    expect(await database.event.findUnique({ where: { id: event.id } })).not.toBeNull()
+  })
+})
