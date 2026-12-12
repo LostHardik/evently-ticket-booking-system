@@ -67,6 +67,8 @@ I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces,
 
 Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
 
+Several Phase F7 commits have an extra `-m` line before the co-author trailer because of PowerShell argument handling. Their trailers are present, but the exact blank-line format requested by the assessment was not met. The commit history has been preserved as requested.
+
 ## Assessment progress
 
 - Phase F1 login and registration pages: implemented; backend integration pending.
