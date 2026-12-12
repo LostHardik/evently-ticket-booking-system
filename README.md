@@ -1,6 +1,6 @@
 # Evently
 
-Event ticket booking system for the Incubyte assessment. The project uses a React, TypeScript, HTML5, CSS3 and Tailwind frontend, with an Express, TypeScript and PostgreSQL backend in progress.
+Event ticket booking system for the Incubyte assessment. The project uses a React, TypeScript, HTML5, CSS3 and Tailwind frontend. Phase B1 provides a minimal Express and TypeScript API; PostgreSQL is planned for a later phase.
 
 ## Current status
 
@@ -25,22 +25,37 @@ npm run lint -w frontend
 npm run build -w frontend
 ```
 
-To run the API separately:
+## Backend foundation (Phase B1)
+
+The backend uses Node.js 22, Express, TypeScript, CORS, Vitest, and Supertest. From the repository root, install dependencies with `npm install`. Copy the environment example and adjust values if needed:
 
 ```bash
 copy backend\.env.example backend\.env
 npm run dev:api
 ```
 
-The API health endpoint is http://localhost:4000/api/health. PostgreSQL configuration is documented in `backend/.env.example`; the database integration is not implemented yet.
+On macOS or Linux, use `cp backend/.env.example backend/.env`. The API defaults to port 5000 and accepts browser requests from `http://localhost:5173`, the Vite frontend origin. `PORT` and `FRONTEND_ORIGIN` can be set in `backend/.env`; Node.js loads this file at startup. The file is optional for the defaults above. To run both services, run `npm run dev` in one terminal and `npm run dev:api` in another.
 
-The root `npm test` script also invokes backend tests. Backend test setup is outside the frontend phases, so use the frontend test command above for these phases.
+`GET http://localhost:5000/api/health` returns HTTP 200 with `{ "status": "ok" }`. It reports only that the API is running. Unknown routes return JSON 404; malformed JSON returns JSON 400; unexpected errors return a generic JSON 500 without internal details. The API has no database, authentication, event, or booking endpoints yet.
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified frontend results and backend test limitation.
+Run the checks from the repository root:
+
+```bash
+npm test
+npm run test:coverage
+npm run typecheck
+npm run lint
+npm run build
+npm start
+```
+
+`npm test` checks both workspaces. Coverage currently measures the backend; `backend/src/app.ts` is fully covered, while `server.ts` is verified by an actual HTTP request rather than a unit test. `npm start` runs the built API, so run `npm run build` first. For backend-only commands, add `-w backend`, for example `npm run test:coverage -w backend`.
+
+See [TEST_REPORT.md](TEST_REPORT.md) for the latest verified frontend and backend results.
 
 ## Event discovery contract
 
-An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime`, `ticketPrice`, and `availableSeats`. `ticketPrice` is a number of Indian rupees (INR), including optional paise; the future API must preserve this representation. Event dates and times display in UTC. Date filters use inclusive UTC calendar dates. The frontend accepts supplied collections, loading and error states, and an optional retry callback. Until the real event API is connected, the homepage remains in the not-connected state and booking actions remain unavailable.
+An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime`, `ticketPrice`, and `availableSeats`. `ticketPrice` is a number of Indian rupees (INR), including optional paise; the future API must preserve this representation. Event dates and times display in UTC. Date filters use inclusive UTC calendar dates. The frontend accepts supplied collections, loading and error states, and an optional retry callback. When event data is supplied, an available card's Book tickets button opens its details page. Until the real event API is connected, the homepage remains in the not-connected state and booking confirmation is unavailable.
 
 ## Booking interface
 
@@ -63,9 +78,9 @@ Phase F7 adds guarded creation at `/admin/events/new`, editing at `/admin/events
 
 ## My AI Usage
 
-I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. In Phase F7, Codex read the assessment, wrote and ran separate RED tests for creating, editing, deleting, and adding seats, implemented each GREEN stage with local commits, added validation and access tests, and audited frontend and backend contracts. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
+I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. In Phase F7, Codex read the assessment, wrote and ran separate RED tests for creating, editing, deleting, and adding seats, implemented each GREEN stage with local commits, added validation and access tests, and audited frontend and backend contracts. In Phase B1, Codex reviewed the existing starter, wrote and ran failing Supertest tests before implementing the health route and request handling, simplified dependencies, and verified the built API over HTTP. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
-Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
+Every AI-assisted commit for this work includes the required co-author trailer. Five original saved Codex session files are preserved unchanged in `prompts/`. The current session is still active and cannot yet be captured as a complete record; after it ends, the project owner must export or copy its complete original record, along with any other assessment conversations not already present. Do not replace them with summaries.
 
 Several Phase F7 commits have an extra `-m` line before the co-author trailer because of PowerShell argument handling. Their trailers are present, but the exact blank-line format requested by the assessment was not met. The commit history has been preserved as requested.
 
@@ -78,4 +93,5 @@ Several Phase F7 commits have an extra `-m` line before the co-author trailer be
 - Phase F5 personal booking history, filters, and cancellation interface: implemented for supplied records and callback responses; real authentication and cancellation API pending.
 - Phase F6 administrator dashboard and event listing: implemented for supplied role and event data; real authentication and protected administrator API pending.
 - Phase F7 administrator create, edit, delete and add-seats interface: implemented for supplied callbacks; real authenticated API and database integration pending.
-- PostgreSQL-backed API, token authentication, backend admin authorization, screenshots, and test report: pending.
+- Phase B1 minimal Express API, request handling, tests, and run scripts: implemented; business endpoints are deferred to later backend phases.
+- PostgreSQL-backed API, token authentication, backend admin authorization, screenshots, and original AI conversation exports: pending. The frontend test report is in [TEST_REPORT.md](TEST_REPORT.md).
