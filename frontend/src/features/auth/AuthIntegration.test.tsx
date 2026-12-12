@@ -1,0 +1,39 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import App from '../../App'
+import { AuthProvider } from './AuthContext'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('live authentication', () => {
+  it('registers only account fields and redirects to login after success', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ user: { id: '1', name: 'Alex', email: 'alex@example.com', role: 'USER' } }), { status: 201 }))
+    vi.stubGlobal('fetch', fetcher)
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/register']}><AuthProvider><App /></AuthProvider></MemoryRouter>)
+    await user.type(screen.getByRole('textbox', { name: /full name/i }), 'Alex')
+    await user.type(screen.getByRole('textbox', { name: /email/i }), 'alex@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'password123')
+    await user.type(screen.getByLabelText(/^confirm password$/i), 'password123')
+    await user.click(screen.getByRole('button', { name: /^create account$/i }))
+    expect(await screen.findByRole('heading', { name: /sign in to evently/i })).toBeInTheDocument()
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ name: 'Alex', email: 'alex@example.com', password: 'password123' })
+  })
+
+  it('logs in, shows account navigation and logs out', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ user: { id: '1', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetcher)
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/login?returnTo=%2Fmy-bookings']}><AuthProvider><App /></AuthProvider></MemoryRouter>)
+    await user.type(screen.getByRole('textbox', { name: /email/i }), 'alex@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'password123')
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }))
+    expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^admin$/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /log out/i }))
+    expect(screen.getByText(/sign in to view your bookings/i)).toBeInTheDocument()
+  })
+})
