@@ -48,8 +48,6 @@ async function booking(userId: string, eventId: string, options: { tickets?: num
 }
 
 const myBookings = (token: string) => request(application).get('/api/bookings/me').set('Authorization', token)
-const cancel = (id: string, token: string) => request(application)
-  .post(`/api/bookings/${id}/cancel`).set('Authorization', token).send({})
 
 beforeAll(async () => {
   await database.$connect()
