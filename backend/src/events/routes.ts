@@ -186,4 +186,28 @@ export function registerEventRoutes(application: Express, database: PrismaClient
       next(error)
     }
   })
+
+  application.post('/api/events/:id/book', authenticate(database), async (request, response, next) => {
+    const tickets = request.body?.tickets as number
+    try {
+      const result = await database.$transaction(async transaction => {
+        const event = await transaction.event.findUniqueOrThrow({ where: { id: request.params.id } })
+        const changed = await transaction.event.updateMany({
+          where: { id: event.id, availableSeats: { gte: tickets }, dateTime: { gt: new Date() },
+            ticketPrice: event.ticketPrice },
+          data: { availableSeats: { decrement: tickets } },
+        })
+        if (changed.count !== 1) throw new Error('Event is unavailable')
+        const booking = await transaction.booking.create({ data: { userId: request.authenticatedUser!.id,
+          eventId: event.id, ticketQuantity: tickets, totalPrice: event.ticketPrice * tickets } })
+        return { booking, eventName: event.name }
+      })
+      response.status(201).json({ booking: { id: result.booking.id, userId: result.booking.userId,
+        eventId: result.booking.eventId, eventName: result.eventName, tickets: result.booking.ticketQuantity,
+        totalPrice: result.booking.totalPrice / 100, bookedAt: result.booking.bookedAt.toISOString(),
+        status: result.booking.status.toLowerCase() } })
+    } catch (error) {
+      next(error)
+    }
+  })
 }
