@@ -49,7 +49,7 @@ describe('personal booking history', () => {
     expect(screen.getAllByText('2 tickets')).toHaveLength(2)
     expect(screen.getAllByText('₹500')).toHaveLength(2)
     expect(screen.getByText('Confirmed')).toBeInTheDocument()
-    expect(screen.getByText('Cancelled')).toBeInTheDocument()
+    expect(within(screen.getAllByRole('article').find(card => card.textContent?.includes('booking-43'))!).getByText('Cancelled')).toBeInTheDocument()
   })
 
   it('shows an empty history with a route back to events', () => {

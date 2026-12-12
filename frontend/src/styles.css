@@ -203,3 +203,10 @@ a { color: inherit; }
 .history-message button { border: 1px solid #d93650; border-radius: 7px; padding: 8px 16px; background: #fff; }
 @media (max-width: 700px) { .history-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 500px) { .history-card-heading { flex-direction: column; } .history-details { grid-template-columns: minmax(0, 1fr); } .history-card, .history-message { padding: 20px; } }
+.history-filters { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 20px; }
+.history-filters button { min-height: 42px; border: 1px solid #d9dde5; border-radius: 99px; padding: 8px 15px; background: #fff; color: #344054; font-size: 13px; font-weight: 700; }
+.history-filters button[aria-pressed="true"] { border-color: #d93650; background: #fff1f3; color: #a51e38; }
+.history-page > .booking-service-note { margin: 0 0 16px; text-align: left; }
+.cancel-booking { min-height: 42px; border: 1px solid #b42336; border-radius: 7px; padding: 9px 15px; background: #fff; color: #a51e38; font-size: 13px; font-weight: 700; }
+.cancel-dialog-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: #1f293780; }
+.cancel-dialog { width: min(100%, 480px); border-radius: 12px; padding: 26px; background: #fff; box-shadow: 0 20px 70px #11182740; }

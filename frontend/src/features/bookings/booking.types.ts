@@ -35,3 +35,10 @@ export type BookingHistoryState =
   | { status: 'loading' }
   | { status: 'error', message: string, onRetry?: () => void }
   | { status: 'available', bookings: readonly BookingRecord[] }
+
+export interface CancellationRequest { bookingId: string }
+export type CancellationFailureReason = 'AUTH_REQUIRED' | 'BOOKING_NOT_FOUND' | 'NOT_PERMITTED' | 'ALREADY_CANCELLED' | 'EVENT_STARTED' | 'REQUEST_FAILED'
+export type CancellationResponse =
+  | { ok: true, booking: BookingRecord }
+  | { ok: false, reason: CancellationFailureReason }
+export type CancelBooking = (request: CancellationRequest) => Promise<CancellationResponse>
