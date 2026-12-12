@@ -159,3 +159,23 @@ a { color: inherit; }
 .details-message button { margin-top: 20px; border: 1px solid #d93650; border-radius: 7px; padding: 10px 16px; background: #fff; color: #ad2540; font-weight: 700; }
 @media (max-width: 850px) { .event-details-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .event-information, .booking-panel, .details-message { padding: 22px; } .event-information .event-details { grid-template-columns: minmax(0, 1fr); } }
+
+.booking-panel h2 { margin: 0 0 7px; color: #222632; font-size: 22px; }
+.booking-event-name { margin: 0 0 8px; color: #344054; font-size: 15px; font-weight: 700; }
+.booking-availability { margin: 0 0 24px; color: #596474; font-size: 13px; }
+.booking-line { display: flex; justify-content: space-between; gap: 14px; color: #596474; font-size: 14px; }
+.booking-line strong { color: #252b36; }
+.quantity-field { margin-block: 25px; }
+.quantity-field label { display: block; margin-bottom: 9px; color: #344054; font-size: 13px; font-weight: 700; }
+.quantity-controls { display: flex; align-items: center; width: fit-content; max-width: 100%; }
+.quantity-controls button { width: 43px; height: 43px; border: 1px solid #d9dde5; background: #fff; color: #ad2540; font-size: 22px; }
+.quantity-controls button:first-child { border-radius: 7px 0 0 7px; }
+.quantity-controls button:last-child { border-radius: 0 7px 7px 0; }
+.quantity-controls button:disabled { color: #9aa2ae; background: #f5f6f8; cursor: not-allowed; }
+.quantity-controls input { width: 68px; height: 43px; border: 1px solid #d9dde5; border-inline: 0; padding: 0 6px; color: #252b36; text-align: center; }
+.quantity-error { margin: 9px 0 0; color: #9b1c36; font-size: 12px; line-height: 1.5; }
+.booking-total { align-items: center; border-top: 1px solid #e6e8ed; padding-top: 20px; }
+.booking-total strong { font-size: 20px; }
+.confirm-booking { width: 100%; min-height: 44px; margin-top: 20px; border: 0; border-radius: 7px; background: #d93650; color: #fff; font-weight: 700; }
+.confirm-booking:disabled { background: #e9e9ec; color: #687181; cursor: not-allowed; }
+.booking-service-note { margin: 10px 0 0; color: #687181; font-size: 12px; text-align: center; }

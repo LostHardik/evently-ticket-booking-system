@@ -41,7 +41,7 @@ describe('event details and navigation', () => {
   it('keeps sold-out event details viewable', () => {
     renderAt('/events/event-17', { status: 'ready', events: [{ ...event, availableSeats: 0 }] })
     expect(screen.getByRole('heading', { level: 1, name: 'Evening Concert' })).toBeInTheDocument()
-    expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.getAllByText('Sold out').length).toBeGreaterThan(0)
   })
 
   it('distinguishes not-connected and loading states from not found', () => {

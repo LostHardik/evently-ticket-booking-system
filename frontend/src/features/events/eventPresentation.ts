@@ -2,7 +2,8 @@ import type { Event } from './event.types'
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' })
 const timeFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true })
-const priceFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const wholePriceFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const fractionalPriceFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function formatEventDate(dateTime: string): string {
   const date = new Date(dateTime)
@@ -10,7 +11,7 @@ export function formatEventDate(dateTime: string): string {
 }
 
 export function formatPrice(amount: number): string {
-  return priceFormatter.format(amount)
+  return (Number.isInteger(amount) ? wholePriceFormatter : fractionalPriceFormatter).format(amount)
 }
 
 export function getAvailability(event: Event, now = new Date()): { status: string, bookable: boolean } {

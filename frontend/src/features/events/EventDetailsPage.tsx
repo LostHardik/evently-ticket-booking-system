@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import CustomerLayout from '../home/CustomerLayout'
+import BookingPanel from '../bookings/BookingPanel'
 import type { EventState } from './EventDiscovery'
 import { formatEventDate, formatPrice, getAvailability } from './eventPresentation'
 
@@ -26,6 +27,7 @@ export default function EventDetailsPage({ eventState }: { eventState: EventStat
             <div><dt>Seats</dt><dd>{event.availableSeats} seats available</dd></div>
           </dl>
         </div>
+        <BookingPanel key={event.id} event={event} />
       </div>}
     </section>
   </CustomerLayout>
