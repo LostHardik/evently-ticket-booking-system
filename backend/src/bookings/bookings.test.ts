@@ -17,7 +17,9 @@ if (!developmentUrl || !testUrl || !new URL(testUrl).pathname.endsWith('_test')
 }
 
 const database = new PrismaClient({ datasources: { db: { url: testUrl } } })
+const competingDatabase = new PrismaClient({ datasources: { db: { url: testUrl } } })
 const application = createApp(undefined, database)
+const competingApplication = createApp(undefined, competingDatabase)
 const prefix = `B7-${randomUUID()}`.toUpperCase()
 const userIds: string[] = []
 const eventIds: string[] = []
@@ -53,6 +55,7 @@ const cancel = (id: string, token: string, body: Record<string, unknown> = {}) =
 
 beforeAll(async () => {
   await database.$connect()
+  await competingDatabase.$connect()
   const rows = await database.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`
   expect(rows[0].name).toBe(decodeURIComponent(new URL(testUrl).pathname.slice(1)))
 })
@@ -64,6 +67,7 @@ afterAll(async () => {
     await database.user.deleteMany({ where: { id: { in: userIds } } })
   } finally {
     await database.$disconnect()
+    await competingDatabase.$disconnect()
   }
 })
 
@@ -175,6 +179,103 @@ describe('POST /api/bookings/:id/cancel', () => {
       expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(7)
     } finally {
       vi.useRealTimers()
+    }
+  })
+})
+
+describe('POST /api/bookings/:id/cancel — transaction and concurrency', () => {
+  it('restores seats exactly once when two server instances cancel the same booking', async () => {
+    const owner = await user()
+    const concert = await event({ seats: 7 })
+    const original = await booking(owner.id, concert.id, { tickets: 3 })
+    const token = tokenFor(owner.id)
+    const responses = await Promise.all([cancel(original.id, token),
+      request(competingApplication).post(`/api/bookings/${original.id}/cancel`)
+        .set('Authorization', token).send({})])
+    expect(responses.map(response => response.status).sort()).toEqual([200, 409])
+    expect((await database.booking.findUniqueOrThrow({ where: { id: original.id } })).status).toBe('CANCELLED')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(10)
+  })
+
+  it('restores both distinct bookings without losing an increment', async () => {
+    const owner = await user()
+    const concert = await event({ seats: 7 })
+    const first = await booking(owner.id, concert.id, { tickets: 3 })
+    const second = await booking(owner.id, concert.id, { tickets: 2 })
+    const responses = await Promise.all([cancel(first.id, tokenFor(owner.id)),
+      cancel(second.id, tokenFor(owner.id))])
+    expect(responses.map(response => response.status)).toEqual([200, 200])
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(12)
+    expect((await database.booking.count({ where: { eventId: concert.id, status: 'CANCELLED' } }))).toBe(2)
+  })
+
+  it('keeps inventory consistent when booking and cancellation happen together', async () => {
+    const [owner, customer] = await Promise.all([user(), user()])
+    const concert = await event({ seats: 1, price: 1000 })
+    const original = await booking(owner.id, concert.id, { tickets: 2, total: 2000 })
+    const responses = await Promise.all([cancel(original.id, tokenFor(owner.id)),
+      request(competingApplication).post(`/api/events/${concert.id}/book`)
+        .set('Authorization', tokenFor(customer.id)).send({ tickets: 1 })])
+    expect(responses.map(response => response.status)).toEqual([200, 201])
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(2)
+    expect((await database.booking.count({ where: { eventId: concert.id, status: 'CONFIRMED' } }))).toBe(1)
+    expect((await database.booking.findUniqueOrThrow({ where: { id: original.id } })).status).toBe('CANCELLED')
+  })
+
+  it('rejects cancellation if the event start is moved to the past while the request waits', async () => {
+    const owner = await user()
+    const concert = await event()
+    const original = await booking(owner.id, concert.id)
+    let pending: Promise<Awaited<ReturnType<typeof cancel>>> | undefined
+    await competingDatabase.$transaction(async transaction => {
+      await transaction.event.update({ where: { id: concert.id },
+        data: { dateTime: new Date('2020-01-01T12:00:00.000Z') } })
+      pending = Promise.resolve(cancel(original.id, tokenFor(owner.id)))
+      await new Promise(resolve => setTimeout(resolve, 100))
+    })
+    const response = await pending!
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('EVENT_STARTED')
+    expect((await database.booking.findUniqueOrThrow({ where: { id: original.id } })).status).toBe('CONFIRMED')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(7)
+  })
+
+  it('rejects cancellation if the event starts during a row-lock wait', async () => {
+    const owner = await user()
+    const concert = await event({ dateTime: new Date(Date.now() + 400) })
+    const original = await booking(owner.id, concert.id)
+    let pending: Promise<Awaited<ReturnType<typeof cancel>>> | undefined
+    await competingDatabase.$transaction(async transaction => {
+      await transaction.event.update({ where: { id: concert.id }, data: { name: 'Locked concert' } })
+      pending = Promise.resolve(cancel(original.id, tokenFor(owner.id)))
+      await new Promise(resolve => setTimeout(resolve, 650))
+    })
+    const response = await pending!
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('EVENT_STARTED')
+    expect((await database.booking.findUniqueOrThrow({ where: { id: original.id } })).status).toBe('CONFIRMED')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(7)
+  })
+
+  it('rolls back CANCELLED status if restoring seats fails in PostgreSQL', async () => {
+    const owner = await user()
+    const concert = await event({ seats: 7 })
+    const original = await booking(owner.id, concert.id, { tickets: 3 })
+    await database.$executeRawUnsafe(`CREATE FUNCTION b7_reject_seat_restore() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."availableSeats" > OLD."availableSeats" THEN RAISE EXCEPTION 'test-only restore failure'; END IF; RETURN NEW; END $$`)
+    try {
+      await database.$executeRawUnsafe(`CREATE TRIGGER b7_reject_seat_restore BEFORE UPDATE ON "Event" FOR EACH ROW EXECUTE FUNCTION b7_reject_seat_restore()`)
+      try {
+        const response = await cancel(original.id, tokenFor(owner.id))
+        expect(response.status).toBe(500)
+        expect(response.body.error.code).toBe('INTERNAL_ERROR')
+        expect(JSON.stringify(response.body)).not.toContain('test-only restore failure')
+        expect((await database.booking.findUniqueOrThrow({ where: { id: original.id } })).status).toBe('CONFIRMED')
+        expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(7)
+      } finally {
+        await database.$executeRawUnsafe(`DROP TRIGGER b7_reject_seat_restore ON "Event"`)
+      }
+    } finally {
+      await database.$executeRawUnsafe(`DROP FUNCTION b7_reject_seat_restore()`)
     }
   })
 })
