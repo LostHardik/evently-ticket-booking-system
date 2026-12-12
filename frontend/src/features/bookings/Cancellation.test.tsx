@@ -106,4 +106,13 @@ describe('booking cancellation', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('database password')
     expect(within(screen.getByRole('article')).getByText('Confirmed')).toBeInTheDocument()
   })
+
+  it('shows the backend cancellation error when one is provided', async () => {
+    const onCancel = vi.fn().mockResolvedValue({ ok: false, reason: 'REQUEST_FAILED', message: 'Seat inventory changed. Please retry.' })
+    const user = renderCancellation(onCancel)
+    await user.click(screen.getByRole('button', { name: 'Cancel booking' }))
+    await user.click(screen.getByRole('button', { name: /confirm cancellation/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Seat inventory changed. Please retry.')
+    expect(within(screen.getByRole('article')).getByText('Confirmed')).toBeInTheDocument()
+  })
 })
