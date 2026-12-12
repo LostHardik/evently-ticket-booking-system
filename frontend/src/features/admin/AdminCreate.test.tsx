@@ -1,0 +1,75 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import App from '../../App'
+
+function renderCreate(onCreateEvent?: (input: never) => Promise<never>) {
+  render(<MemoryRouter initialEntries={['/admin/events']}><App authStatus="authenticated" userRole="admin" adminEventState={{ status: 'ready', events: [], complete: true }} onCreateEvent={onCreateEvent} /></MemoryRouter>)
+  return userEvent.setup()
+}
+
+async function fillForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole('textbox', { name: 'Event name' }), '  Jazz Night  ')
+  await user.type(screen.getByRole('textbox', { name: 'Event code' }), '  JAZZ-1  ')
+  await user.type(screen.getByRole('textbox', { name: 'Category' }), ' Music ')
+  await user.type(screen.getByRole('textbox', { name: 'Venue' }), ' Main Hall ')
+  await user.type(screen.getByLabelText('Event date'), '2028-06-02')
+  await user.type(screen.getByLabelText('Event time'), '18:30')
+  await user.type(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }), '0')
+  await user.type(screen.getByRole('spinbutton', { name: 'Initial available seats' }), '0')
+}
+
+describe('administrator event creation', () => {
+  it('navigates to a required-field form and rejects empty values', async () => {
+    const user = renderCreate()
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    expect(screen.getByRole('heading', { name: 'Create event' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Create event' }))
+    expect(screen.getAllByText('Required')).toHaveLength(8)
+  })
+
+  it('rejects whitespace, invalid date, price and seat values', async () => {
+    const user = renderCreate()
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    await fillForm(user)
+    await user.clear(screen.getByRole('textbox', { name: 'Event name' }))
+    await user.type(screen.getByRole('textbox', { name: 'Event name' }), '   ')
+    await user.clear(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Ticket price (INR)' }), '-1')
+    await user.clear(screen.getByRole('spinbutton', { name: 'Initial available seats' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Initial available seats' }), '1.5')
+    await user.click(screen.getByRole('button', { name: 'Create event' }))
+    expect(screen.getByText('Required')).toBeInTheDocument()
+    expect(screen.getByText(/price must be a non-negative amount/i)).toBeInTheDocument()
+    expect(screen.getByText(/seats must be a non-negative whole number/i)).toBeInTheDocument()
+  })
+
+  it('submits trimmed fields, UTC date-time, free price and zero seats then displays returned data', async () => {
+    const onCreateEvent = vi.fn().mockResolvedValue({ ok: true, event: { id: 'server-42', eventCode: 'JAZZ-1', name: 'Jazz Night', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00.000Z', ticketPrice: 0, availableSeats: 0 } })
+    const user = renderCreate(onCreateEvent)
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    await fillForm(user)
+    await user.click(screen.getByRole('button', { name: 'Create event' }))
+    expect(onCreateEvent).toHaveBeenCalledWith({ name: 'Jazz Night', eventCode: 'JAZZ-1', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00.000Z', ticketPrice: 0, availableSeats: 0 })
+    expect(await screen.findByText('Jazz Night')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/created/i)
+  })
+
+  it('shows an unconnected state without inventing a success', async () => {
+    const user = renderCreate()
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    expect(screen.getByText(/creation service is not connected/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeDisabled()
+  })
+
+  it('keeps values after a duplicate-code response', async () => {
+    const onCreateEvent = vi.fn().mockResolvedValue({ ok: false, reason: 'DUPLICATE_CODE', message: 'Code already exists' })
+    const user = renderCreate(onCreateEvent)
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    await fillForm(user)
+    await user.click(screen.getByRole('button', { name: 'Create event' }))
+    expect(await screen.findByText('Code already exists')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Event code' })).toHaveValue('  JAZZ-1  ')
+  })
+})
