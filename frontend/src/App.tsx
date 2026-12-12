@@ -1,5 +1,9 @@
-function App() {
-  return <main />
-}
+import { Navigate, Route, Routes } from 'react-router-dom'
+import LoginPage from './features/auth/LoginPage'
 
-export default App
+export default function App() {
+  return <Routes>
+    <Route path="/" element={<Navigate to="/login" replace />} />
+    <Route path="/login" element={<LoginPage />} />
+  </Routes>
+}

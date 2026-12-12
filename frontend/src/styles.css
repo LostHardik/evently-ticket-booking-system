@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+:root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2937; background: #f5f6f8; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #a51e38; outline-offset: 3px; }
+
+.auth-page { @apply grid min-h-screen; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); }
+.auth-story { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 720px; overflow: hidden; padding: 49px clamp(38px, 5.3vw, 90px) 35px; background: #fff3f3; }
+.wordmark { @apply inline-flex items-center; gap: 10px; width: fit-content; text-decoration: none; color: #222632; font-size: 25px; font-weight: 800; letter-spacing: -1.2px; }
+.wordmark-mark { display: inline-grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: #d93650; color: #fff; font-size: 28px; font-weight: 800; line-height: 1; transform: rotate(-10deg); }
+.wordmark-dot { color: #d93650; margin-left: -10px; }
+.story-content { position: relative; z-index: 2; margin-top: clamp(95px, 15vh, 165px); max-width: 540px; }
+.story-eyebrow, .form-eyebrow { color: #c42c47; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+.story-content h1 { margin: 21px 0 19px; font-size: clamp(47px, 4.6vw, 72px); font-weight: 800; line-height: 1.07; letter-spacing: -3.8px; }
+.story-content h1 em { color: #d93650; font-style: normal; }
+.story-content p { max-width: 405px; margin: 0; color: #667085; font-size: 16px; line-height: 1.8; }
+.story-footer { position: relative; z-index: 2; margin: auto 0 0; color: #92656c; font-size: 12px; font-weight: 600; }
+.story-art { position: absolute; z-index: 1; width: 470px; height: 440px; right: -43px; bottom: -77px; pointer-events: none; }
+.art-ring { position: absolute; border: 1px solid #e9bbc1; border-radius: 50%; }
+.art-ring-one { width: 430px; height: 430px; right: -20px; bottom: -37px; }
+.art-ring-two { width: 320px; height: 320px; right: 39px; bottom: 19px; }
+.art-orbit { position: absolute; top: 29px; right: 69px; color: #edaeb8; font-size: 77px; }
+.art-ticket { position: absolute; top: 80px; right: 96px; width: 235px; height: 315px; display: flex; flex-direction: column; padding: 21px 22px; border-radius: 15px; color: #fff; background: linear-gradient(145deg, #e64d68 0%, #bb1d3b 95%); box-shadow: 18px 25px 44px #7e233439; transform: rotate(13deg); }
+.art-ticket::before, .art-ticket::after { content: ""; position: absolute; width: 23px; height: 23px; border-radius: 50%; background: #fff3f3; bottom: 54px; }
+.art-ticket::before { left: -13px; } .art-ticket::after { right: -13px; }
+.art-ticket-top, .art-ticket-bottom { display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+.art-ticket strong { display: block; margin: auto 0; font-size: 36px; line-height: 1.02; letter-spacing: -2px; }
+.art-ticket-bottom { align-items: center; border-top: 1px dashed #ffd1d8; padding-top: 18px; }
+.art-ticket-bottom span { font-size: 22px; line-height: 1; }
+.auth-panel { @apply flex items-center justify-center; padding: 44px 36px; background: #fff; }
+.auth-panel-inner { width: min(100%, 430px); }
+.mobile-wordmark { display: none; }
+.form-heading { margin-bottom: 38px; }
+.form-heading h2 { margin: 12px 0 8px; color: #1f2937; font-size: clamp(31px, 3vw, 42px); line-height: 1.15; letter-spacing: -1.8px; }
+.form-heading p { margin: 0; color: #64748b; font-size: 14px; line-height: 1.6; }
+.auth-form { display: grid; gap: 22px; }
+.field-group { display: grid; gap: 9px; }
+.field-group label { color: #344054; font-size: 13px; font-weight: 700; }
+.field-group input { width: 100%; height: 52px; border: 1px solid #d9dde5; border-radius: 10px; outline: none; padding: 0 15px; background: #fff; color: #1f2937; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.field-group input::placeholder { color: #9aa4b2; }
+.field-group input:hover { border-color: #b8c0cc; }
+.field-group input:focus { border-color: #d93650; box-shadow: 0 0 0 3px #d9365026; }
+.field-group input[aria-invalid="true"] { border-color: #b91c1c; }
+.field-group input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px #b91c1c26; }
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 70px; }
+.password-toggle { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); border: 0; background: transparent; color: #7a4650; font-size: 12px; font-weight: 700; padding: 7px 6px; }
+.field-error { margin: -2px 0 0; color: #a51e1e; font-size: 12px; font-weight: 600; }
+.form-alert { border: 1px solid #f0c4c4; border-radius: 9px; padding: 12px 14px; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.5; }
+.submit-button { width: 100%; min-height: 53px; border: 0; border-radius: 10px; background: #d93650; color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 8px 16px #d936501f; transition: background .15s, transform .15s; }
+.submit-button:hover:not(:disabled) { background: #be2942; transform: translateY(-1px); }
+.submit-button:disabled { opacity: .65; cursor: not-allowed; }
+.auth-switch { margin: 0; color: #64748b; text-align: center; font-size: 13px; }
+.auth-switch a { color: #ad2540; font-weight: 800; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+
+@media (max-width: 950px) { .auth-story { padding: 38px 34px; } .story-content h1 { font-size: 49px; } .story-art { transform: scale(.8); transform-origin: bottom right; } }
+@media (max-width: 700px) { .auth-page { display: block; background: #f5f6f8; } .auth-story { display: none; } .auth-panel { min-height: 100vh; align-items: flex-start; padding: 31px 22px 50px; background: #f5f6f8; } .auth-panel-inner { width: min(100%, 480px); margin: 0 auto; } .mobile-wordmark { display: inline-flex; margin-bottom: 70px; } .form-heading { margin-bottom: 32px; } .form-heading h2 { font-size: 36px; } .auth-form { gap: 20px; } }
+@media (max-width: 380px) { .mobile-wordmark { margin-bottom: 48px; } .form-heading h2 { font-size: 31px; } }
