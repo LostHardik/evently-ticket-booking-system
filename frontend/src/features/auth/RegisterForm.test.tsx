@@ -14,7 +14,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByRole('textbox', { name: /full name/i }), '  Alex Rivera  ')
   await user.type(screen.getByRole('textbox', { name: /email/i }), '  alex@example.com  ')
   await user.type(screen.getByLabelText(/^password$/i), ' password123 ')
-  await user.type(screen.getByLabelText(/confirm password/i), ' password123 ')
+  await user.type(screen.getByLabelText(/^confirm password$/i), ' password123 ')
 }
 
 describe('RegisterForm', () => {
@@ -23,7 +23,7 @@ describe('RegisterForm', () => {
     expect(screen.getByRole('textbox', { name: /full name/i })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/^password$/i)).toHaveAttribute('type', 'password')
-    expect(screen.getByLabelText(/confirm password/i)).toHaveAttribute('type', 'password')
+    expect(screen.getByLabelText(/^confirm password$/i)).toHaveAttribute('type', 'password')
     expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument()
   })
 
@@ -63,7 +63,7 @@ describe('RegisterForm', () => {
   it('rejects mismatched passwords', async () => {
     const { user, onSubmit } = renderRegistration()
     await user.type(screen.getByLabelText(/^password$/i), 'password123')
-    await user.type(screen.getByLabelText(/confirm password/i), 'different123')
+    await user.type(screen.getByLabelText(/^confirm password$/i), 'different123')
     await user.click(screen.getByRole('button', { name: /create account/i }))
     expect(screen.getByText(/passwords must match/i)).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
@@ -72,7 +72,7 @@ describe('RegisterForm', () => {
   it('toggles password and confirmation visibility without submitting', async () => {
     const { user, onSubmit } = renderRegistration()
     const password = screen.getByLabelText(/^password$/i)
-    const confirmation = screen.getByLabelText(/confirm password/i)
+    const confirmation = screen.getByLabelText(/^confirm password$/i)
     await user.click(screen.getByRole('button', { name: 'Show password' }))
     await user.click(screen.getByRole('button', { name: 'Show confirm password' }))
     expect(password).toHaveAttribute('type', 'text')
