@@ -17,7 +17,7 @@ export async function createAdministrator(database: PrismaClient, input: unknown
     })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new Error('Email is already registered.')
+      throw new Error('Email is already registered.', { cause: error })
     }
     throw error
   }

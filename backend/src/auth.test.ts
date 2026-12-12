@@ -7,6 +7,7 @@ import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
 import { authenticate, requireAdmin } from './auth/middleware.js'
+import { tokenConfiguration } from './auth/token.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
 process.env.JWT_SECRET = randomBytes(48).toString('base64url')
@@ -61,6 +62,8 @@ describe('POST /api/auth/register', () => {
     [{ name: 5, email: 'a@example.test', password: 'password123' }, 'non-string name'],
     [{ name: ' ', email: 'a@example.test', password: 'password123' }, 'blank name'],
     [{ name: 'Test', email: 'invalid', password: 'password123' }, 'invalid email'],
+    [{ name: 'Test', email: 5, password: 'password123' }, 'non-string email'],
+    [{ name: 'Test', email: 'a@example.test', password: 5 }, 'non-string password'],
     [{ name: 'Test', email: 'a@example.test', password: 'short' }, 'short password'],
     [{ name: 'Test', email: 'a@example.test', password: '😀'.repeat(19) }, 'password over 72 bytes'],
     [{ name: 'Test', email: 'a@example.test', password: 'password123', role: 'ADMIN' }, 'public admin role'],
@@ -112,8 +115,7 @@ describe('POST /api/auth/login', () => {
     expect(incorrect.body).toEqual(unknown.body)
   })
 
-  it.each([{}, { email: 'invalid', password: 'password123' }, { email: 'a@example.test' }, { email: 'a@example.test', password: 5 }])
-  ('rejects malformed login input', async (body) => {
+  it.each([{}, { email: 'invalid', password: 'password123' }, { email: 'a@example.test' }, { email: 'a@example.test', password: 5 }])('rejects malformed login input', async (body) => {
     const response = await request(application).post('/api/auth/login').send(body)
     expect(response.status).toBe(400)
   })
@@ -171,6 +173,7 @@ describe('authentication and administrator middleware', () => {
     const user = await account('USER')
     expect((await request(protectedApplication).get('/__test/admin')).status).toBe(401)
     expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${tokenFor(user.id)}`)).status).toBe(403)
+    expect((await request(protectedApplication).get('/__test/admin?role=ADMIN').set('Authorization', `Bearer ${tokenFor(user.id)}`)).status).toBe(403)
   })
 
   it('allows ADMIN and responds to a later database role change', async () => {
@@ -179,5 +182,31 @@ describe('authentication and administrator middleware', () => {
     expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${token}`)).status).toBe(200)
     await database.user.update({ where: { id: user.id }, data: { role: 'USER' } })
     expect((await request(protectedApplication).get('/__test/admin').set('Authorization', `Bearer ${token}`)).status).toBe(403)
+  })
+})
+
+describe('JWT configuration', () => {
+  it('rejects a missing or short secret without using a fallback', () => {
+    const original = process.env.JWT_SECRET
+    try {
+      delete process.env.JWT_SECRET
+      expect(tokenConfiguration).toThrow(/JWT_SECRET/)
+      process.env.JWT_SECRET = 'short'
+      expect(tokenConfiguration).toThrow(/JWT_SECRET/)
+    } finally {
+      process.env.JWT_SECRET = original
+    }
+  })
+
+  it('rejects an invalid or nonpositive token lifetime', () => {
+    const original = process.env.JWT_EXPIRES_IN
+    try {
+      for (const duration of ['0h', 'forever', '-1h']) {
+        process.env.JWT_EXPIRES_IN = duration
+        expect(tokenConfiguration).toThrow(/JWT_EXPIRES_IN/)
+      }
+    } finally {
+      process.env.JWT_EXPIRES_IN = original
+    }
   })
 })
