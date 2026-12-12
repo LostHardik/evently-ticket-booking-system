@@ -43,14 +43,84 @@ function publicEvent(event: Event) {
     availableSeats: event.availableSeats }
 }
 
+function single(query: Record<string, unknown>, keys: string[]): string | null | undefined {
+  const present = keys.filter(key => Object.hasOwn(query, key))
+  if (present.length > 1) return null
+  if (!present.length) return undefined
+  const value = query[present[0]]
+  return typeof value === 'string' ? value.trim() : null
+}
+
+function dateFilter(value: string | undefined): Date | null | undefined {
+  if (value === undefined || value === '') return undefined
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null
+}
+
+function priceFilter(value: string | undefined): number | null | undefined {
+  if (value === undefined || value === '') return undefined
+  if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null
+  const paise = Math.round(Number(value) * 100)
+  return Number.isFinite(paise) && paise <= maxInteger ? paise : null
+}
+
+function searchWhere(query: Record<string, unknown>, now: Date): Prisma.EventWhereInput | string {
+  const name = single(query, ['name', 'search'])
+  const venue = single(query, ['venue'])
+  const category = single(query, ['category'])
+  const fromText = single(query, ['fromDate', 'startDate'])
+  const toText = single(query, ['toDate', 'endDate'])
+  const minText = single(query, ['minPrice'])
+  const maxText = single(query, ['maxPrice'])
+  if ([name, venue, category, fromText, toText, minText, maxText].some(value => value === null)) {
+    return 'Each filter must have one string value.'
+  }
+  const fromDate = dateFilter(fromText as string | undefined)
+  const toDate = dateFilter(toText as string | undefined)
+  const minPrice = priceFilter(minText as string | undefined)
+  const maxPrice = priceFilter(maxText as string | undefined)
+  if (fromDate === null || toDate === null) return 'Dates must be valid UTC dates in YYYY-MM-DD format.'
+  if (minPrice === null || maxPrice === null) return 'Prices must be non-negative INR values with at most two decimal places.'
+  if (fromDate && toDate && fromDate > toDate) return 'End date must be on or after start date.'
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) return 'Maximum price must be at least the minimum price.'
+
+  const where: Prisma.EventWhereInput = {
+    dateTime: { ...(fromDate && fromDate > now ? { gte: fromDate } : { gt: now }),
+      ...(toDate ? { lt: new Date(toDate.getTime() + 86_400_000) } : {}) },
+  }
+  if (name) where.name = { contains: name, mode: 'insensitive' }
+  if (venue) where.venue = { contains: venue, mode: 'insensitive' }
+  if (category) where.category = category
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.ticketPrice = { ...(minPrice !== undefined ? { gte: minPrice } : {}),
+      ...(maxPrice !== undefined ? { lte: maxPrice } : {}) }
+  }
+  return where
+}
+
+async function listEvents(database: PrismaClient, where: Prisma.EventWhereInput) {
+  const events = await database.event.findMany({ where, orderBy: [{ dateTime: 'asc' }, { id: 'asc' }] })
+  return { events: events.map(publicEvent) }
+}
+
 export function registerEventRoutes(application: Express, database: PrismaClient): void {
   application.get('/api/events', async (_request, response, next) => {
     try {
-      const events = await database.event.findMany({
-        where: { dateTime: { gt: new Date() } },
-        orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
-      })
-      response.json({ events: events.map(publicEvent) })
+      response.json(await listEvents(database, { dateTime: { gt: new Date() } }))
+    } catch (error) {
+      next(error)
+    }
+  })
+
+  application.get('/api/events/search', async (request, response, next) => {
+    const where = searchWhere(request.query, new Date())
+    if (typeof where === 'string') {
+      response.status(400).json({ error: { code: 'INVALID_FILTER', message: where } })
+      return
+    }
+    try {
+      response.json(await listEvents(database, where))
     } catch (error) {
       next(error)
     }

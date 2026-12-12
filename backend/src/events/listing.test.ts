@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
@@ -61,6 +61,23 @@ describe('GET /api/events', () => {
       ticketPrice: 12.34, availableSeats: expect.any(Number) })
     expect(response.body.events.some((item: { availableSeats: number }) => item.availableSeats === 0)).toBe(true)
   })
+
+  it('excludes an event starting at the exact current instant', async () => {
+    const now = new Date('2099-12-31T12:00:00.000Z')
+    const startingNow = await event({ dateTime: now, name: 'Starting now' })
+    const startingLater = await event({ dateTime: new Date(now.getTime() + 1), name: 'Starting later' })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    try {
+      const response = await request(application).get('/api/events')
+      expect(response.status).toBe(200)
+      const resultIds = response.body.events.map((item: { id: string }) => item.id)
+      expect(resultIds).not.toContain(startingNow.id)
+      expect(resultIds).toContain(startingLater.id)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('GET /api/events/search', () => {
@@ -71,6 +88,7 @@ describe('GET /api/events/search', () => {
   const ids = (response: { body: { events: { id: string }[] } }) => response.body.events.map(item => item.id)
 
   beforeAll(async () => {
+    await database.event.deleteMany({ where: { eventCode: { startsWith: prefix } } })
     jazzNight = await event({ name: 'Jazz Night', venue: 'City Hall', category: 'Music',
       dateTime: new Date('2100-01-10T00:00:00.000Z'), ticketPrice: 0, availableSeats: 0 })
     jazzFestival = await event({ name: 'Jazz Festival', venue: 'City Arena', category: 'Music',
@@ -134,6 +152,8 @@ describe('GET /api/events/search', () => {
     expect(search.body).toEqual(listing.body)
     expect((await request(application).get('/api/events/search').query({ name: '  ', venue: '', category: ' ' })).body)
       .toEqual(listing.body)
+    expect((await request(application).get('/api/events/search').query({ fromDate: '', toDate: ' ', minPrice: '', maxPrice: ' ' })).body)
+      .toEqual(listing.body)
   })
 
   it.each([
@@ -148,6 +168,7 @@ describe('GET /api/events/search', () => {
     [{ minPrice: '12.35', maxPrice: '12.34' }, 'reversed prices'],
     [{ name: ['jazz', 'tech'] }, 'repeated name'],
     [{ minPrice: ['0', '1'] }, 'repeated price'],
+    [{ name: 'Jazz', search: 'Tech' }, 'conflicting aliases'],
     [{ fromDate: { value: '2100-01-10' } }, 'non-string date'],
   ])('rejects invalid query %s (%s)', async (query, _reason) => {
     const response = await request(application).get('/api/events/search').query(query)
