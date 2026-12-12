@@ -56,6 +56,18 @@ afterAll(async () => {
   }
 })
 
+describe('GET /api/admin/events', () => {
+  it('returns past and upcoming events only to an administrator', async () => {
+    const past = await database.event.create({ data: { eventCode: eventCode(), name: 'Past show', venue: 'Hall', category: 'Music', dateTime: new Date('2020-01-01T00:00:00.000Z'), ticketPrice: 100, availableSeats: 1 } })
+    const upcoming = await database.event.create({ data: { eventCode: eventCode(), name: 'Future show', venue: 'Hall', category: 'Music', dateTime: new Date('2099-01-01T00:00:00.000Z'), ticketPrice: 100, availableSeats: 1 } })
+    expect((await request(application).get('/api/admin/events')).status).toBe(401)
+    expect((await request(application).get('/api/admin/events').set('Authorization', customer)).status).toBe(403)
+    const response = await request(application).get('/api/admin/events').set('Authorization', admin)
+    expect(response.status).toBe(200)
+    expect(response.body.events.map((item: { id: string }) => item.id)).toEqual(expect.arrayContaining([past.id, upcoming.id]))
+  })
+})
+
 describe('POST /api/events', () => {
   it('creates a trimmed event with a server ID, UTC date and integer paise in PostgreSQL', async () => {
     const body = input()
