@@ -12,7 +12,7 @@ import EditEventRoute from './features/admin/EditEventRoute'
 import type { AddSeats, AdminEventState, CreateEvent, DeleteEvent, UpdateEvent } from './features/admin/admin.types'
 import type { Event } from './features/events/event.types'
 import type { EventState } from './features/events/EventDiscovery'
-import type { AuthStatus, BookingHistoryState, CancelBooking, SubmitBooking } from './features/bookings/booking.types'
+import type { AuthStatus, BookingHistoryState, BookingConfirmation, BookingFailureReason, CancelBooking, SubmitBooking } from './features/bookings/booking.types'
 import type { UserRole } from './features/auth/auth.types'
 import { AuthProvider, useOptionalAuth } from './features/auth/AuthContext'
 import { ApiError } from './api'
@@ -93,5 +93,26 @@ function LiveEventDetails({ authStatus, onBook }: { authStatus: AuthStatus, onBo
       .catch(error => { if (error?.name !== 'AbortError') setState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load event.', onRetry: () => setReload(value => value + 1) }) })
     return () => controller.abort()
   }, [eventId, auth.session?.token, request, reload])
-  return <EventDetailsPage eventState={auth.session ? state : { status: 'error', message: 'Sign in to view event details.' }} authStatus={authStatus} onBook={onBook} />
+  const submit: SubmitBooking = onBook ?? (async ({ eventId: selectedId, tickets }) => {
+    try {
+      const result = await request<{ booking: BookingConfirmation }>(`/api/events/${encodeURIComponent(selectedId)}/book`, { method: 'POST', body: { tickets } })
+      void request<{ event: Event }>(`/api/events/${encodeURIComponent(selectedId)}`)
+        .then(latest => setState({ status: 'ready', events: [latest.event] })).catch(() => undefined)
+      return { ok: true, booking: result.booking }
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : ''
+      const reason: BookingFailureReason = code === 'INSUFFICIENT_SEATS' ? 'INSUFFICIENT_SEATS'
+        : code === 'EVENT_STARTED' ? 'EVENT_STARTED' : code === 'EVENT_NOT_FOUND' ? 'EVENT_NOT_FOUND'
+          : error instanceof ApiError && error.status === 401 ? 'AUTH_REQUIRED' : 'REQUEST_FAILED'
+      if (reason === 'INSUFFICIENT_SEATS') {
+        try {
+          const latest = await request<{ event: Event }>(`/api/events/${encodeURIComponent(selectedId)}`)
+          setState({ status: 'ready', events: [latest.event] })
+          return { ok: false, reason, availableSeats: latest.event.availableSeats }
+        } catch { /* Keep the booking error if availability cannot be refreshed. */ }
+      }
+      return { ok: false, reason }
+    }
+  })
+  return <EventDetailsPage eventState={auth.session ? state : { status: 'error', message: 'Sign in to view event details.' }} authStatus={authStatus} onBook={submit} />
 }

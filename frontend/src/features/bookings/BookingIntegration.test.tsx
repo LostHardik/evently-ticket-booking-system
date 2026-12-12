@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('books real tickets and shows the server-confirmed total and reference', async () => {
   const event = { id: 'event-1', eventCode: 'JAZZ-1', name: 'Jazz Night', venue: 'City Hall', category: 'Music', dateTime: '2099-06-01T18:00:00.000Z', ticketPrice: 12.34, availableSeats: 8 }
-  const fetcher = vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(
+  const fetcher = vi.fn((url: string, _options?: RequestInit) => Promise.resolve(new Response(JSON.stringify(
     url.includes('/api/auth/login') ? { user: { id: 'u', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' }
       : url.endsWith('/book') ? { booking: { id: 'booking-1', eventName: 'Jazz Night', tickets: 2, totalPrice: 24.68, status: 'confirmed' } }
         : { event }
@@ -26,5 +26,5 @@ it('books real tickets and shows the server-confirmed total and reference', asyn
   expect(await screen.findByRole('heading', { name: /booking confirmed/i })).toBeInTheDocument()
   expect(screen.getByText('booking-1')).toBeInTheDocument()
   const bookingRequest = fetcher.mock.calls.find(([url]) => url.endsWith('/book'))
-  expect(JSON.parse(bookingRequest![1].body)).toEqual({ tickets: 2 })
+  expect(JSON.parse(String(bookingRequest?.[1]?.body))).toEqual({ tickets: 2 })
 })
