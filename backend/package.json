@@ -15,7 +15,8 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:migrate:test": "node scripts/migrate-test.mjs"
+    "db:migrate:test": "node scripts/migrate-test.mjs",
+    "admin:create": "tsx src/auth/create-admin-cli.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",
