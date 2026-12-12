@@ -3,6 +3,7 @@ import cors from 'cors'
 import type { PrismaClient } from '@prisma/client'
 import { database } from './database.js'
 import { registerAuthRoutes } from './auth/routes.js'
+import { registerEventRoutes } from './events/routes.js'
 
 export function createApp(registerRoutes?: (application: Express) => void, authDatabase: PrismaClient = database): Express {
   const application = express()
@@ -15,6 +16,7 @@ export function createApp(registerRoutes?: (application: Express) => void, authD
     response.json({ status: 'ok' })
   })
   registerAuthRoutes(application, authDatabase)
+  registerEventRoutes(application, authDatabase)
   registerRoutes?.(application)
 
   application.use((_request, response) => {

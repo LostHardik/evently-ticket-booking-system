@@ -78,7 +78,7 @@ describe('POST /api/events', () => {
     [{ availableSeats: 1.5 }, 'fractional seats'],
     [{ availableSeats: 2147483648 }, 'seat overflow'],
     [{ id: 'client-id' }, 'client-supplied ID'],
-  ])('rejects %s (%s) without inserting an event', async (change) => {
+  ])('rejects %s (%s) without inserting an event', async (change, _reason) => {
     const body = Object.keys(change).length ? { ...input(), ...change } : { eventCode: eventCode() }
     const response = await request(application).post('/api/events').set('Authorization', admin).send(body)
     expect(response.status).toBe(400)
@@ -91,7 +91,7 @@ describe('POST /api/events', () => {
     const response = await request(application).post('/api/events').set('Authorization', admin)
       .send({ ...input(), eventCode: `  ${body.eventCode.toLowerCase()}  ` })
     expect(response.status).toBe(409)
-    expect(await database.event.count({ where: { eventCode: body.eventCode } })).toBe(1)
+    expect(await database.event.count({ where: { eventCode: body.eventCode.toUpperCase() } })).toBe(1)
   })
 
   it('requires authentication and an ADMIN account', async () => {
