@@ -80,7 +80,7 @@ describe('administrator event dashboard', () => {
     expect(retry).toHaveBeenCalledOnce()
   })
 
-  it('shows the same event table on Manage Events without fake management actions', () => {
+  it('shows the same event table and management controls on Manage Events', () => {
     renderAdmin('/admin/events')
     expect(screen.getByRole('table', { name: /events/i })).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(5)

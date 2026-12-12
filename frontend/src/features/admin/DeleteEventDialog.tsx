@@ -13,11 +13,14 @@ interface DeleteEventDialogProps {
 export default function DeleteEventDialog({ event, pending, error, serviceAvailable, onClose, onConfirm }: DeleteEventDialogProps) {
   const keepRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => { keepRef.current?.focus() }, [])
+  useEffect(() => { if (pending) dialogRef.current?.focus(); else if (error) confirmRef.current?.focus() }, [pending, error])
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape' && !pending) { event.preventDefault(); onClose() }
     if (event.key !== 'Tab') return
-    if (pending || !serviceAvailable) {
+    if (pending) { event.preventDefault(); return }
+    if (!serviceAvailable) {
       event.preventDefault()
       keepRef.current?.focus()
     } else if (event.shiftKey && document.activeElement === keepRef.current) {
@@ -27,7 +30,7 @@ export default function DeleteEventDialog({ event, pending, error, serviceAvaila
     }
   }
   return <div className="cancel-dialog-backdrop">
-    <div className="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-event-title" aria-describedby="delete-event-description" onKeyDown={onKeyDown}>
+    <div ref={dialogRef} className="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-event-title" aria-describedby="delete-event-description" tabIndex={-1} onKeyDown={onKeyDown}>
       <h2 id="delete-event-title">Delete event?</h2>
       <p id="delete-event-description">Delete {event.name} ({event.eventCode})? The server will decide whether deletion is allowed when bookings exist.</p>
       {!serviceAvailable && <p className="admin-form-notice">Event deletion service is not connected yet.</p>}

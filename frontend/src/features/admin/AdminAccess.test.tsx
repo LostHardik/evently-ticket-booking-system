@@ -35,6 +35,16 @@ describe('administrator access and layout', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it.each(['/admin/events/new', '/admin/events/some-id/edit'])('guards the management route %s', (path) => {
+    const { unmount } = render(<MemoryRouter initialEntries={[path]}><App authStatus="signed-out" /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'Sign in required' })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', `/login?returnTo=${encodeURIComponent(path)}`)
+    expect(screen.queryByRole('heading', { name: /create event|edit event/i })).not.toBeInTheDocument()
+    unmount()
+    render(<MemoryRouter initialEntries={[path]}><App authStatus="authenticated" userRole="customer" /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
+  })
+
   it('denies authenticated non-admin users without rendering management content', async () => {
     const user = renderAdmin('/admin/events', { authStatus: 'authenticated', userRole: 'customer' })
     expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument()

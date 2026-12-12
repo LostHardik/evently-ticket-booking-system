@@ -73,4 +73,18 @@ describe('administrator event creation', () => {
     expect(await screen.findByText('Code already exists')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Event code' })).toHaveValue('  JAZZ-1  ')
   })
+
+  it('disables fields and submission while creation is pending', async () => {
+    let resolve!: (value: { ok: false, reason: string, message: string }) => void
+    const onCreateEvent = vi.fn().mockImplementation(() => new Promise(result => { resolve = result }))
+    const user = renderCreate(onCreateEvent)
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    fillForm()
+    await user.click(screen.getByRole('button', { name: 'Create event' }))
+    expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Event name' })).toBeDisabled()
+    resolve({ ok: false, reason: 'REQUEST_FAILED', message: 'Creation failed.' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Creation failed.')
+    expect(onCreateEvent).toHaveBeenCalledTimes(1)
+  })
 })

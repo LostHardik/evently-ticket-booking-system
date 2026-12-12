@@ -39,14 +39,19 @@ export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEv
       const response = existingEvent
         ? await onUpdateEvent!(existingEvent.id, result.input as EventDetailsInput)
         : await onCreateEvent!(result.input as EventInput)
-      if (response.ok) {
+      if (response.ok && response.event.id && (!existingEvent || response.event.id === existingEvent.id)) {
         onSaved(response.event)
         navigate('/admin/events')
+      } else if (response.ok) {
+        setMessage('The service returned an invalid event. Please retry.')
       } else {
         if (response.reason === 'DUPLICATE_CODE') setErrors(previous => ({ ...previous, eventCode: response.message }))
         else {
           setMessage(response.message)
-          if (response.fieldErrors) setErrors(previous => ({ ...previous, ...response.fieldErrors, date: response.fieldErrors?.dateTime }))
+          if (response.fieldErrors) {
+            const { dateTime, ...fieldErrors } = response.fieldErrors
+            setErrors(previous => ({ ...previous, ...fieldErrors, ...(dateTime ? { date: dateTime } : {}) }))
+          }
         }
       }
     } catch {
@@ -67,6 +72,7 @@ export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEv
 
   return <AdminLayout title={title}>
     <h1>{title}</h1>
+    <p className="admin-form-hint">Enter the event date and time in UTC.</p>
     {!service && <p className="admin-form-notice">Event {existingEvent ? 'update' : 'creation'} service is not connected yet.</p>}
     <form className="admin-event-form" noValidate onSubmit={submit}>
       {field('name', 'Event name')}
@@ -78,6 +84,7 @@ export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEv
       {field('ticketPrice', 'Ticket price (INR)', 'number')}
       {!existingEvent && field('availableSeats', 'Initial available seats', 'number')}
       {message && <p role="alert" className="admin-field-error">{message}</p>}
+      {pending && <p role="status">Saving event…</p>}
       <div className="admin-form-actions"><Link to="/admin/events">Cancel</Link><button type="submit" disabled={!service || pending}>{pending ? 'Saving…' : existingEvent ? 'Save changes' : 'Create event'}</button></div>
     </form>
   </AdminLayout>

@@ -33,24 +33,24 @@ interface AppProps {
 }
 
 export default function App({ eventState, authStatus, onBook, bookingState, onCancel, now, getNow, userRole, adminDisplayName, adminEventState, onCreateEvent, onUpdateEvent, onDeleteEvent, onAddSeats }: AppProps) {
-  const [changedEvents, setChangedEvents] = useState<Event[] | null>(null)
+  const [localAdminEvents, setLocalAdminEvents] = useState<{ source?: AdminEventState, events: Event[] } | null>(null)
   const [adminFeedback, setAdminFeedback] = useState('')
-  const currentAdminState: AdminEventState = adminEventState?.status === 'ready' && changedEvents
-    ? { ...adminEventState, events: changedEvents } : adminEventState ?? { status: 'not-connected' }
+  const currentAdminState: AdminEventState = adminEventState?.status === 'ready' && localAdminEvents?.source === adminEventState
+    ? { ...adminEventState, events: localAdminEvents.events } : adminEventState ?? { status: 'not-connected' }
   function created(event: Event) {
-    if (currentAdminState.status === 'ready') setChangedEvents([...currentAdminState.events, event])
+    if (currentAdminState.status === 'ready') setLocalAdminEvents({ source: adminEventState, events: [...currentAdminState.events, event] })
     setAdminFeedback('Event created successfully.')
   }
   function updated(event: Event) {
-    if (currentAdminState.status === 'ready') setChangedEvents(currentAdminState.events.map(item => item.id === event.id ? event : item))
+    if (currentAdminState.status === 'ready') setLocalAdminEvents({ source: adminEventState, events: currentAdminState.events.map(item => item.id === event.id ? event : item) })
     setAdminFeedback('Event updated successfully.')
   }
   function deleted(eventId: string) {
-    if (currentAdminState.status === 'ready') setChangedEvents(currentAdminState.events.filter(item => item.id !== eventId))
+    if (currentAdminState.status === 'ready') setLocalAdminEvents({ source: adminEventState, events: currentAdminState.events.filter(item => item.id !== eventId) })
     setAdminFeedback('Event deleted successfully.')
   }
   function seatsAdded(event: Event) {
-    if (currentAdminState.status === 'ready') setChangedEvents(currentAdminState.events.map(item => item.id === event.id ? event : item))
+    if (currentAdminState.status === 'ready') setLocalAdminEvents({ source: adminEventState, events: currentAdminState.events.map(item => item.id === event.id ? event : item) })
     setAdminFeedback('Seats added successfully.')
   }
   return <Routes>

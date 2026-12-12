@@ -55,4 +55,14 @@ describe('administrator event editing', () => {
     expect(await screen.findByText('Code already exists')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Event code' })).toHaveValue('OTHER')
   })
+
+  it('retains the form and original listing after a failed update', async () => {
+    const onUpdateEvent = vi.fn().mockResolvedValue({ ok: false, reason: 'REQUEST_FAILED', message: 'Update failed.' })
+    const user = renderEdit('/admin/events/event-17/edit', onUpdateEvent)
+    await user.clear(screen.getByRole('textbox', { name: 'Event name' }))
+    await user.type(screen.getByRole('textbox', { name: 'Event name' }), 'Edited name')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Update failed.')
+    expect(screen.getByRole('textbox', { name: 'Event name' })).toHaveValue('Edited name')
+  })
 })

@@ -16,7 +16,9 @@ export default function AddSeatsDialog({ event, onAddSeats, onAdded, onClose }: 
   const inputRef = useRef<HTMLInputElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => { if (pending) dialogRef.current?.focus(); else if (error) inputRef.current?.focus() }, [pending, error])
   const seats = Number(quantity)
   const valid = /^\d+$/.test(quantity.trim()) && Number.isSafeInteger(seats) && seats > 0 && Number.isSafeInteger(event.availableSeats + seats)
 
@@ -43,7 +45,7 @@ export default function AddSeatsDialog({ event, onAddSeats, onAdded, onClose }: 
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); inputRef.current?.focus() }
   }
 
-  return <div className="cancel-dialog-backdrop"><div className="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="add-seats-title" onKeyDown={onKeyDown}>
+  return <div className="cancel-dialog-backdrop"><div ref={dialogRef} className="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="add-seats-title" tabIndex={-1} onKeyDown={onKeyDown}>
     <h2 id="add-seats-title">Add seats</h2>
     <p>{event.name} ({event.eventCode})</p>
     <p>Current available seats: <strong>{event.availableSeats} seats</strong></p>
