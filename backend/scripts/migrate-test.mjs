@@ -12,7 +12,7 @@ const developmentDatabase = new URL(developmentUrl)
 const testDatabase = new URL(testUrl)
 if (!['postgresql:', 'postgres:'].includes(testDatabase.protocol)
   || !decodeURIComponent(testDatabase.pathname.slice(1)).endsWith('_test')
-  || (developmentDatabase.host === testDatabase.host && developmentDatabase.pathname === testDatabase.pathname)) {
+  || developmentDatabase.pathname === testDatabase.pathname) {
   throw new Error('TEST_DATABASE_URL must point to a separate PostgreSQL database ending in _test.')
 }
 
