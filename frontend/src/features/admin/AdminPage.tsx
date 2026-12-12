@@ -2,6 +2,10 @@ import AdminLayout from './AdminLayout'
 import AdminEventTable from './AdminEventTable'
 import type { AdminEventState } from './admin.types'
 import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import type { Event } from '../events/event.types'
+import type { DeleteEvent } from './admin.types'
+import DeleteEventDialog from './DeleteEventDialog'
 
 interface AdminPageProps {
   title: 'Dashboard' | 'Manage Events'
@@ -10,9 +14,32 @@ interface AdminPageProps {
   now?: Date
   preview?: boolean
   feedback?: string
+  onDeleteEvent?: DeleteEvent
+  onDeleted?: (eventId: string) => void
 }
 
-export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback }: AdminPageProps) {
+export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback, onDeleteEvent, onDeleted }: AdminPageProps) {
+  const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null)
+  function closeDelete() {
+    setDeleteTarget(null)
+    setDeleteError('')
+    deleteTrigger.current?.focus()
+  }
+  async function confirmDelete() {
+    if (!deleteTarget || !onDeleteEvent || deletePending) return
+    setDeletePending(true)
+    setDeleteError('')
+    try {
+      const response = await onDeleteEvent(deleteTarget.id)
+      if (response.ok && response.eventId === deleteTarget.id) { onDeleted?.(response.eventId); closeDelete() }
+      else if (!response.ok) setDeleteError(response.message)
+      else setDeleteError('Deletion response did not match this event.')
+    } catch { setDeleteError('Event deletion failed. Please try again.') }
+    finally { setDeletePending(false) }
+  }
   const events = eventState.status === 'ready' ? eventState.events : []
   const complete = eventState.status === 'ready' && eventState.complete
   const upcoming = complete ? events.filter(event => new Date(event.dateTime).getTime() > now.getTime()) : []
@@ -31,6 +58,7 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
     {eventState.status === 'loading' && <div className="admin-data-message" role="status">Loading events…</div>}
     {eventState.status === 'error' && <div className="admin-data-message"><p role="alert">{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
     {eventState.status === 'ready' && events.length === 0 && <div className="admin-data-message"><p>No events have been created yet.</p></div>}
-    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} /></section>}
+    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} /></section>}
+    {deleteTarget && !preview && <DeleteEventDialog event={deleteTarget} pending={deletePending} error={deleteError} serviceAvailable={Boolean(onDeleteEvent)} onClose={closeDelete} onConfirm={confirmDelete} />}
   </AdminLayout>
 }
