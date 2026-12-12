@@ -18,9 +18,9 @@ if (!developmentUrl || !testUrl || !new URL(testUrl).pathname.endsWith('_test')
 
 const database = new PrismaClient({ datasources: { db: { url: testUrl } } })
 const application = createApp(undefined, database)
-const prefix = `B4-${randomUUID()}`
+const prefix = `B4-${randomUUID()}`.toUpperCase()
 const userIds: string[] = []
-const eventCode = () => `${prefix}-${randomUUID()}`
+const eventCode = () => `${prefix}-${randomUUID()}`.toUpperCase()
 const input = () => ({ eventCode: eventCode(), name: '  Test concert  ', venue: '  Test hall  ',
   category: '  Music  ', dateTime: '2030-06-01T18:30:00.000Z', ticketPrice: 12.34, availableSeats: 20 })
 
@@ -43,7 +43,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    await database.booking.deleteMany({ where: { event: { eventCode: { startsWith: prefix } } } })
+    await database.booking.deleteMany({ where: { userId: { in: userIds } } })
     await database.event.deleteMany({ where: { eventCode: { startsWith: prefix } } })
     await database.user.deleteMany({ where: { id: { in: userIds } } })
   } finally {

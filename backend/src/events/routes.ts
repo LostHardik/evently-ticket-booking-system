@@ -60,4 +60,28 @@ export function registerEventRoutes(application: Express, database: PrismaClient
       next(error)
     }
   })
+
+  application.put('/api/events/:id', authenticate(database), requireAdmin, async (request, response, next) => {
+    const data = details(request.body, false)
+    if (!data) {
+      response.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Invalid event details.' } })
+      return
+    }
+    try {
+      const event = await database.event.update({ where: { id: request.params.id }, data })
+      response.json({ event: publicEvent(event) })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          response.status(409).json({ error: { code: 'DUPLICATE_CODE', message: 'Event code is already in use.' } })
+          return
+        }
+        if (error.code === 'P2025') {
+          response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
+          return
+        }
+      }
+      next(error)
+    }
+  })
 }
