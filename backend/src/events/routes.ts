@@ -128,6 +128,17 @@ export function registerEventRoutes(application: Express, database: PrismaClient
     }
   })
 
+  application.get('/api/events/:id', authenticate(database), async (request, response, next) => {
+    try {
+      const event = await database.event.findUnique({ where: { id: request.params.id } })
+      if (!event) {
+        response.status(404).json({ error: { code: 'EVENT_NOT_FOUND', message: 'Event not found.' } })
+        return
+      }
+      response.json({ event: publicEvent(event) })
+    } catch (error) { next(error) }
+  })
+
   application.post('/api/events', authenticate(database), requireAdmin, async (request, response, next) => {
     const data = details(request.body, true)
     if (!data || data.availableSeats === undefined) {
