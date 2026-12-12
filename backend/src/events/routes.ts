@@ -44,6 +44,18 @@ function publicEvent(event: Event) {
 }
 
 export function registerEventRoutes(application: Express, database: PrismaClient): void {
+  application.get('/api/events', async (_request, response, next) => {
+    try {
+      const events = await database.event.findMany({
+        where: { dateTime: { gt: new Date() } },
+        orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+      })
+      response.json({ events: events.map(publicEvent) })
+    } catch (error) {
+      next(error)
+    }
+  })
+
   application.post('/api/events', authenticate(database), requireAdmin, async (request, response, next) => {
     const data = details(request.body, true)
     if (!data || data.availableSeats === undefined) {
