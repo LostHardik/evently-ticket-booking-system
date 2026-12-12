@@ -17,7 +17,9 @@ if (!developmentUrl || !testUrl || !new URL(testUrl).pathname.endsWith('_test')
 }
 
 const database = new PrismaClient({ datasources: { db: { url: testUrl } } })
+const competingDatabase = new PrismaClient({ datasources: { db: { url: testUrl } } })
 const application = createApp(undefined, database)
+const competingApplication = createApp(undefined, competingDatabase)
 const prefix = `B6-${randomUUID()}`.toUpperCase()
 const userIds: string[] = []
 const eventIds: string[] = []
@@ -45,6 +47,7 @@ const book = (eventId: string, token: string, body: Record<string, unknown>) => 
 
 beforeAll(async () => {
   await database.$connect()
+  await competingDatabase.$connect()
   const rows = await database.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`
   expect(rows[0].name).toBe(decodeURIComponent(new URL(testUrl).pathname.slice(1)))
 })
@@ -56,6 +59,7 @@ afterAll(async () => {
     await database.user.deleteMany({ where: { id: { in: userIds } } })
   } finally {
     await database.$disconnect()
+    await competingDatabase.$disconnect()
   }
 })
 
@@ -165,6 +169,103 @@ describe('POST /api/events/:id/book — rejected bookings', () => {
       totalPrice: 0, status: 'CANCELLED', availableSeats: 999 })
     expect(response.status).toBe(400)
     expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(5)
+    expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+  })
+})
+
+describe('POST /api/events/:id/book — transaction and concurrency', () => {
+  it('allows exactly one of two customers to book the final seat', async () => {
+    const [first, second] = await Promise.all([user(), user()])
+    const concert = await event({ seats: 1 })
+    const responses = await Promise.all([book(concert.id, tokenFor(first.id), { tickets: 1 }),
+      request(competingApplication).post(`/api/events/${concert.id}/book`)
+        .set('Authorization', tokenFor(second.id)).send({ tickets: 1 })])
+    expect(responses.map(response => response.status).sort()).toEqual([201, 409])
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(0)
+    const bookings = await database.booking.findMany({ where: { eventId: concert.id } })
+    expect(bookings).toHaveLength(1)
+    expect(bookings[0].ticketQuantity).toBe(1)
+  })
+
+  it('does not oversell when combined requests exceed inventory', async () => {
+    const [first, second] = await Promise.all([user(), user()])
+    const concert = await event({ seats: 3 })
+    const responses = await Promise.all([book(concert.id, tokenFor(first.id), { tickets: 2 }),
+      book(concert.id, tokenFor(second.id), { tickets: 2 })])
+    expect(responses.map(response => response.status).sort()).toEqual([201, 409])
+    const stored = await database.event.findUniqueOrThrow({ where: { id: concert.id } })
+    const bookings = await database.booking.findMany({ where: { eventId: concert.id } })
+    expect(stored.availableSeats).toBe(1)
+    expect(bookings.reduce((sum, booking) => sum + booking.ticketQuantity, 0)).toBe(2)
+  })
+
+  it('permits concurrent bookings when enough seats remain', async () => {
+    const [first, second] = await Promise.all([user(), user()])
+    const concert = await event({ seats: 4 })
+    const responses = await Promise.all([book(concert.id, tokenFor(first.id), { tickets: 2 }),
+      book(concert.id, tokenFor(second.id), { tickets: 2 })])
+    expect(responses.map(response => response.status)).toEqual([201, 201])
+    const bookings = await database.booking.findMany({ where: { eventId: concert.id } })
+    expect(bookings).toHaveLength(2)
+    expect(bookings.reduce((sum, booking) => sum + booking.ticketQuantity, 0)).toBe(4)
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(0)
+  })
+
+  it('rolls back the seat deduction if inserting the booking fails', async () => {
+    const account = await user()
+    const concert = await event({ seats: 2 })
+    await database.$executeRawUnsafe(`CREATE FUNCTION b6_reject_booking_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test-only insert failure'; END $$`)
+    try {
+      await database.$executeRawUnsafe(`CREATE TRIGGER b6_reject_booking_insert BEFORE INSERT ON "Booking" FOR EACH ROW EXECUTE FUNCTION b6_reject_booking_insert()`)
+      try {
+        const response = await book(concert.id, tokenFor(account.id), { tickets: 1 })
+        expect(response.status).toBe(500)
+        expect(response.body.error.code).toBe('INTERNAL_ERROR')
+        expect(JSON.stringify(response.body)).not.toContain('test-only insert failure')
+        expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(2)
+        expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+      } finally {
+        await database.$executeRawUnsafe(`DROP TRIGGER b6_reject_booking_insert ON "Booking"`)
+      }
+    } finally {
+      await database.$executeRawUnsafe(`DROP FUNCTION b6_reject_booking_insert()`)
+    }
+  })
+
+  it('never confirms a stale price while an administrator changes it', async () => {
+    const account = await user()
+    const concert = await event({ seats: 2, price: 1000 })
+    let pendingBooking: Promise<Awaited<ReturnType<typeof book>>> | undefined
+    await database.$transaction(async transaction => {
+      await transaction.event.update({ where: { id: concert.id }, data: { ticketPrice: 2000 } })
+      pendingBooking = Promise.resolve(book(concert.id, tokenFor(account.id), { tickets: 1 }))
+      await new Promise(resolve => setTimeout(resolve, 100))
+    })
+    const response = await pendingBooking!
+    expect([201, 409]).toContain(response.status)
+    if (response.status === 201) {
+      expect(response.body.booking.totalPrice).toBe(20)
+      expect((await database.booking.findUniqueOrThrow({ where: { id: response.body.booking.id } })).totalPrice).toBe(2000)
+    } else {
+      expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
+    }
+    const bookings = await database.booking.findMany({ where: { eventId: concert.id } })
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(2 - bookings.length)
+  })
+
+  it('rejects a booking when the event starts while its seat update waits on a row lock', async () => {
+    const account = await user()
+    const concert = await event({ seats: 1, dateTime: new Date(Date.now() + 400) })
+    let pendingBooking: Promise<Awaited<ReturnType<typeof book>>> | undefined
+    await competingDatabase.$transaction(async transaction => {
+      await transaction.event.update({ where: { id: concert.id }, data: { name: 'Locked concert' } })
+      pendingBooking = Promise.resolve(book(concert.id, tokenFor(account.id), { tickets: 1 }))
+      await new Promise(resolve => setTimeout(resolve, 650))
+    })
+    const response = await pendingBooking!
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('EVENT_STARTED')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(1)
     expect(await database.booking.count({ where: { eventId: concert.id } })).toBe(0)
   })
 })
