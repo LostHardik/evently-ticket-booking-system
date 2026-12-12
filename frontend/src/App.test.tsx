@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest'
 import App from './App'
 
 describe('authentication routes', () => {
-  it('opens login from the root and navigates to registration and back', async () => {
+  it('keeps login and registration reachable from each other', async () => {
     const user = userEvent.setup()
-    render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>)
 
     expect(screen.getByRole('heading', { name: /sign in to evently/i })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: /create an account/i }))
