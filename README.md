@@ -1,10 +1,10 @@
-# Ticketly
+# Evently
 
 Event ticket booking system for the Incubyte assessment. The project uses a React, TypeScript, HTML5, CSS3 and Tailwind frontend, with an Express, TypeScript and PostgreSQL backend in progress.
 
 ## Current status
 
-The frontend has been reset to a minimal React and Tailwind starter so its screens can be built one at a time. The Express API currently has a health endpoint; database-backed authentication and bookings are a later phase.
+Phase F1 includes responsive login and registration pages at `/login` and `/register`. Both forms validate input and expose typed submission callbacks for later backend integration. Valid submissions currently explain that the authentication service is not connected; they do not create accounts or sessions. The Express API currently has a health endpoint only.
 
 ## Run locally
 
@@ -15,7 +15,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The page is intentionally blank until the first frontend screen is added.
+Open http://localhost:5173/login or http://localhost:5173/register. The root route redirects to login.
+
+To verify the frontend:
+
+```bash
+npm run test -w frontend
+npm run lint -w frontend
+npm run build -w frontend
+```
 
 To run the API separately:
 
@@ -26,12 +34,16 @@ npm run dev:api
 
 The API health endpoint is http://localhost:4000/api/health. PostgreSQL configuration is documented in `backend/.env.example`; the database integration is not implemented yet.
 
+The root `npm test` script also invokes backend tests. Backend test setup is outside Phase F1, so use the frontend test command above for this phase.
+
 
 ## My AI Usage
 
-I used OpenAI Codex to inspect the assessment and set up the TypeScript workspaces and dependencies. I reset the initial frontend draft to prepare for building the requested screens one at a time. Commits involving AI assistance should include an AI co-author trailer, and complete assessment chat exports should be placed in `prompts/` before submission.
+I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. The RED and GREEN stages were run and committed separately. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
+
+Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
 
 ## Assessment progress
 
-- Frontend screens: pending, to be built one at a time.
+- Phase F1 login and registration pages: implemented; backend integration pending.
 - PostgreSQL-backed API, token authentication, admin authorization, automated tests, screenshots, and test report: pending.
