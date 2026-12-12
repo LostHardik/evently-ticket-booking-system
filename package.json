@@ -6,6 +6,10 @@
     "dev": "npm run dev -w frontend",
     "dev:api": "npm run dev -w backend",
     "build": "npm run build -w frontend && npm run build -w backend",
-    "test": "npm run test -w frontend && npm run test -w backend"
+    "test": "npm run test -w frontend && npm run test -w backend",
+    "test:coverage": "npm run test:coverage -w backend",
+    "typecheck": "npm run typecheck -w backend && npm run build -w frontend",
+    "lint": "npm run lint -w frontend && npm run lint -w backend",
+    "start": "npm run start -w backend"
   }
 }

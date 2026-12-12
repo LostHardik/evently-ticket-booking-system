@@ -1,6 +1,8 @@
-import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import { existsSync } from 'node:fs'
+
+if (existsSync('.env')) process.loadEnvFile()
 
 const app = express()
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173' }))
