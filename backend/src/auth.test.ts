@@ -1,12 +1,15 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import bcrypt from 'bcryptjs'
+import jwt from 'jsonwebtoken'
 import { PrismaClient } from '@prisma/client'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
+process.env.JWT_SECRET = randomBytes(48).toString('base64url')
+process.env.JWT_EXPIRES_IN = '1h'
 const developmentUrl = process.env.DATABASE_URL
 const testUrl = process.env.TEST_DATABASE_URL
 if (!developmentUrl || !testUrl
@@ -73,5 +76,44 @@ describe('POST /api/auth/register', () => {
     const second = await request(application).post('/api/auth/register').send({ name: 'Second', email: address.toUpperCase(), password: 'password456' })
     expect(second.status).toBe(409)
     expect(second.body.error.code).toBe('EMAIL_EXISTS')
+  })
+})
+
+describe('POST /api/auth/login', () => {
+  async function registeredUser() {
+    const address = email()
+    const password = ' login password '
+    const response = await request(application).post('/api/auth/register').send({ name: 'Login user', email: address, password })
+    expect(response.status).toBe(201)
+    userIds.push(response.body.user.id)
+    return { user: response.body.user, address, password }
+  }
+
+  it('returns a safe user and a signed HS256 token with a one-hour expiration', async () => {
+    const { user, address, password } = await registeredUser()
+    const response = await request(application).post('/api/auth/login').send({ email: address.toUpperCase(), password })
+    expect(response.status).toBe(200)
+    expect(response.body.user).toEqual(user)
+    expect(JSON.stringify(response.body)).not.toContain('passwordHash')
+    expect(JSON.stringify(response.body)).not.toContain(password)
+    const decoded = jwt.verify(response.body.accessToken, process.env.JWT_SECRET!, { algorithms: ['HS256'] })
+    expect(decoded).toMatchObject({ sub: user.id })
+    if (typeof decoded === 'string' || !decoded.iat || !decoded.exp) throw new Error('Missing JWT timestamps')
+    expect(decoded.exp - decoded.iat).toBe(3600)
+  })
+
+  it('returns the same error for an unknown email and an incorrect password', async () => {
+    const { address } = await registeredUser()
+    const incorrect = await request(application).post('/api/auth/login').send({ email: address, password: 'incorrect password' })
+    const unknown = await request(application).post('/api/auth/login').send({ email: email(), password: 'incorrect password' })
+    expect(incorrect.status).toBe(401)
+    expect(unknown.status).toBe(401)
+    expect(incorrect.body).toEqual(unknown.body)
+  })
+
+  it.each([{}, { email: 'invalid', password: 'password123' }, { email: 'a@example.test' }, { email: 'a@example.test', password: 5 }])
+  ('rejects malformed login input', async (body) => {
+    const response = await request(application).post('/api/auth/login').send(body)
+    expect(response.status).toBe(400)
   })
 })
