@@ -9,7 +9,7 @@ const booking = { id: 'booking-42', eventId: 'event-1', eventName: 'Evening Conc
 const now = new Date('2028-06-01T12:00:00Z')
 
 function renderCancellation(onCancel: CancelBooking, extra: Record<string, unknown> = {}) {
-  render(<MemoryRouter initialEntries={['/my-bookings']}><App authStatus="authenticated" bookingState={{ status: 'available', bookings: [booking] }} now={now} onCancel={onCancel} {...extra} /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/my-bookings']}><App authStatus="authenticated" bookingState={{ status: 'available', bookings: [booking] }} now={now} getNow={() => now} onCancel={onCancel} {...extra} /></MemoryRouter>)
   return userEvent.setup()
 }
 
@@ -61,6 +61,7 @@ describe('booking cancellation', () => {
     await user.click(screen.getByRole('button', { name: /confirm cancellation/i }))
     expect(screen.getByRole('button', { name: /confirm cancellation/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /keep booking/i })).toBeDisabled()
+    expect(screen.getByRole('dialog')).toHaveFocus()
     expect(onCancel).toHaveBeenCalledTimes(1)
     resolveRequest({ ok: true, booking: { ...booking, status: 'cancelled' } })
     expect(await screen.findByText(/booking cancelled successfully/i)).toBeInTheDocument()
@@ -92,6 +93,7 @@ describe('booking cancellation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(within(screen.getByRole('article')).getByText('Confirmed')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /confirm cancellation/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /confirm cancellation/i })).toHaveFocus()
     expect(screen.queryByText(/booking cancelled successfully/i)).not.toBeInTheDocument()
   })
 
