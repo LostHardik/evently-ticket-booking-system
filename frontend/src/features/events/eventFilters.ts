@@ -48,7 +48,7 @@ export function getEventResults(events: Event[], filters: EventFilters): { event
 
   return {
     events: events.filter((event) => {
-      const eventDate = event.dateTime.slice(0, 10)
+      const eventDate = new Date(event.dateTime).toISOString().slice(0, 10)
       return (!search || event.name.toLocaleLowerCase().includes(search))
         && (!venue || event.venue.toLocaleLowerCase().includes(venue))
         && (!filters.category || event.category === filters.category)

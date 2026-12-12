@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-export default function CustomerLayout({ children }: { children: ReactNode }) {
+interface CustomerLayoutProps {
+  children: ReactNode
+  search: string
+  onSearchChange: (value: string) => void
+}
+
+export default function CustomerLayout({ children, search, onSearchChange }: CustomerLayoutProps) {
   return <div className="customer-page">
     <header className="customer-header">
       <div className="customer-container header-inner">
@@ -9,8 +15,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
           <span className="wordmark-mark" aria-hidden="true">e</span> Evently<span className="wordmark-dot">.</span>
         </Link>
         <div className="header-search">
-          <input type="search" aria-label="Search events" aria-describedby="search-unavailable" placeholder="Search events" disabled />
-          <span id="search-unavailable">Search is coming soon</span>
+          <input type="search" aria-label="Search events" placeholder="Search events" value={search} onChange={(event) => onSearchChange(event.target.value)} />
         </div>
         <Link className="header-sign-in" to="/login">Sign in</Link>
       </div>

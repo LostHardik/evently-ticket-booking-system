@@ -68,7 +68,7 @@ a { color: inherit; }
 .customer-header { background: #fff; border-bottom: 1px solid #eceef1; }
 .header-inner { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(260px, 510px) minmax(100px, 1fr); align-items: center; gap: 28px; min-height: 82px; }
 .header-search { display: grid; gap: 4px; }
-.header-search input { width: 100%; height: 42px; border: 1px solid #dfe2e7; border-radius: 8px; padding: 0 15px; background: #f8f9fa; color: #667085; font-size: 13px; cursor: not-allowed; }
+.header-search input { width: 100%; height: 42px; border: 1px solid #dfe2e7; border-radius: 8px; padding: 0 15px; background: #f8f9fa; color: #252b36; font-size: 13px; }
 .header-search input::placeholder { color: #89919e; }
 .header-search span { color: #667085; font-size: 11px; }
 .header-sign-in { justify-self: end; padding: 11px 20px; border-radius: 7px; background: #d93650; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
@@ -117,3 +117,28 @@ a { color: inherit; }
 .event-card button { width: 100%; min-height: 42px; margin-top: auto; border: 0; border-radius: 7px; background: #d93650; color: #fff; font-size: 13px; font-weight: 700; }
 .event-card button:disabled { background: #e9e9ec; color: #687181; cursor: not-allowed; }
 .booking-unavailable { margin: 9px 0 0; color: #687181; font-size: 11px; text-align: center; }
+
+.discovery-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
+.discovery-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 26px; }
+.filter-toggle { display: none; }
+.filter-panel { padding: 19px; border: 1px solid #e6e8ed; border-radius: 11px; background: #fff; }
+.filter-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 22px; }
+.filter-panel-heading h3 { margin: 0; color: #252b36; font-size: 17px; }
+.filter-panel-heading button { border: 0; padding: 4px 0; background: transparent; color: #ad2540; font-size: 11px; font-weight: 700; }
+.filter-fields { display: grid; gap: 18px; }
+.filter-fields label { display: grid; gap: 7px; min-width: 0; color: #344054; font-size: 12px; font-weight: 700; }
+.filter-fields input, .filter-fields select { width: 100%; min-width: 0; height: 42px; border: 1px solid #d9dde5; border-radius: 7px; padding: 0 10px; background: #fff; color: #252b36; font-size: 13px; }
+.filter-fields select:disabled { background: #f3f4f6; color: #687181; }
+.filter-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.filter-fields input[type="date"] { padding-inline: 5px; font-size: 11px; }
+.filter-fields input[type="number"] { padding-inline: 7px; }
+.discovery-results { min-width: 0; }
+.result-count { margin: 0 0 14px; color: #596474; font-size: 13px; font-weight: 600; }
+.discovery-message { padding: 48px 24px; border: 1px solid #e6e8ed; border-radius: 11px; background: #fff; color: #596474; text-align: center; }
+.discovery-message h3 { margin: 0 0 10px; color: #252b36; font-size: 20px; }
+.discovery-message p { margin: 0 auto; max-width: 520px; font-size: 14px; line-height: 1.7; }
+.discovery-message button { margin-top: 18px; border: 1px solid #d93650; border-radius: 7px; padding: 10px 16px; background: #fff; color: #ad2540; font-size: 13px; font-weight: 700; }
+.filter-error { margin: 0 0 12px; border: 1px solid #efc1c8; border-radius: 7px; padding: 11px 13px; background: #fff1f3; color: #9b1c36; font-size: 13px; }
+
+@media (max-width: 800px) { .discovery-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; } .filter-toggle { display: inline-flex; align-items: center; min-height: 42px; margin-bottom: 27px; border: 1px solid #d93650; border-radius: 7px; padding: 0 15px; background: #fff; color: #ad2540; font-size: 13px; font-weight: 700; } .filter-panel { display: none; } .filter-panel-open { display: block; } }
+@media (max-width: 520px) { .filter-field-pair { grid-template-columns: minmax(0, 1fr); } .discovery-heading { align-items: center; } .filter-toggle { margin-bottom: 27px; } }

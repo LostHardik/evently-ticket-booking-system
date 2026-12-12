@@ -1,7 +1,12 @@
+import { useState } from 'react'
+import EventDiscovery, { type EventState } from '../events/EventDiscovery'
+import { emptyFilters, type EventFilters } from '../events/eventFilters'
 import CustomerLayout from './CustomerLayout'
 
-export default function HomePage() {
-  return <CustomerLayout>
+export default function HomePage({ eventState = { status: 'not-connected' } }: { eventState?: EventState }) {
+  const [filters, setFilters] = useState<EventFilters>(emptyFilters)
+
+  return <CustomerLayout search={filters.search} onSearchChange={(search) => setFilters((current) => ({ ...current, search }))}>
     <section className="home-hero" aria-labelledby="home-heading">
       <div className="customer-container hero-inner">
         <div className="hero-content">
@@ -17,16 +22,6 @@ export default function HomePage() {
       </div>
     </section>
 
-    <section className="upcoming-section customer-container" id="upcoming-events" aria-labelledby="upcoming-heading">
-      <div className="section-heading">
-        <p className="section-eyebrow">EXPLORE</p>
-        <h2 id="upcoming-heading">Upcoming Events</h2>
-      </div>
-      <div className="events-empty-state">
-        <span className="empty-state-symbol" aria-hidden="true">✳</span>
-        <h3>More experiences are on their way</h3>
-        <p>No upcoming events are available in the current frontend. Check back when event listings are connected.</p>
-      </div>
-    </section>
+    <EventDiscovery eventState={eventState} filters={filters} onFiltersChange={setFilters} />
   </CustomerLayout>
 }

@@ -32,6 +32,12 @@ describe('event filtering', () => {
     expect(ids({ startDate: '2026-06-01', endDate: '2026-06-30' })).toEqual(['1', '2', '3'])
   })
 
+  it('uses the UTC calendar date when an ISO offset crosses midnight', () => {
+    const overnight = [{ ...events[0], dateTime: '2026-06-01T00:30:00+05:30' }]
+    expect(getEventResults(overnight, { ...blank, endDate: '2026-05-31' }).events).toEqual(overnight)
+    expect(getEventResults(overnight, { ...blank, startDate: '2026-06-01' }).events).toEqual([])
+  })
+
   it('supports inclusive minimum, maximum, and zero-price boundaries', () => {
     expect(ids({ minPrice: '250' })).toEqual(['2', '3'])
     expect(ids({ maxPrice: '250' })).toEqual(['1', '2'])

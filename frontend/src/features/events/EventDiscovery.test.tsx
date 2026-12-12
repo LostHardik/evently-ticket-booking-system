@@ -30,7 +30,7 @@ describe('event discovery on the homepage', () => {
     const category = screen.getByRole('combobox', { name: /category/i })
     expect(within(category).getAllByRole('option')).toHaveLength(3)
     await user.selectOptions(category, 'Music')
-    await user.type(screen.getByRole('textbox', { name: /venue/i }), 'river')
+    await user.type(screen.getByRole('searchbox', { name: /venue/i }), 'river')
     await user.type(screen.getByLabelText(/start date/i), '2027-06-30')
     await user.type(screen.getByLabelText(/end date/i), '2027-06-30')
     await user.type(screen.getByRole('spinbutton', { name: /minimum price/i }), '500')
