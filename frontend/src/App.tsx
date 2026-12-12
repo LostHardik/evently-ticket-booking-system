@@ -141,7 +141,7 @@ function LiveBookings({ authStatus, now, getNow }: { authStatus: AuthStatus, now
       const known: CancellationFailureReason[] = ['BOOKING_NOT_FOUND', 'NOT_PERMITTED', 'ALREADY_CANCELLED', 'EVENT_STARTED']
       const reason: CancellationFailureReason = known.includes(code as CancellationFailureReason) ? code as CancellationFailureReason
         : error instanceof ApiError && error.status === 401 ? 'AUTH_REQUIRED' : 'REQUEST_FAILED'
-      return { ok: false, reason }
+      return { ok: false, reason, message: error instanceof ApiError && error.status > 0 ? error.message : undefined }
     }
   }
   return <MyBookingsPage authStatus={authStatus} bookingState={state} onCancel={cancel} now={now} getNow={getNow} />

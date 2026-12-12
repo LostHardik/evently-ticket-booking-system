@@ -84,7 +84,7 @@ export default function MyBookingsPage({ authStatus = 'unavailable', bookingStat
       } else if (response.ok) {
         setError(cancellationMessages.REQUEST_FAILED)
       } else {
-        setError(cancellationMessages[response.reason])
+        setError(response.message ?? cancellationMessages[response.reason])
       }
     } catch {
       setError(cancellationMessages.REQUEST_FAILED)

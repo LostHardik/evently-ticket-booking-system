@@ -40,5 +40,5 @@ export interface CancellationRequest { bookingId: string }
 export type CancellationFailureReason = 'AUTH_REQUIRED' | 'BOOKING_NOT_FOUND' | 'NOT_PERMITTED' | 'ALREADY_CANCELLED' | 'EVENT_STARTED' | 'REQUEST_FAILED'
 export type CancellationResponse =
   | { ok: true, booking: BookingRecord }
-  | { ok: false, reason: CancellationFailureReason }
+  | { ok: false, reason: CancellationFailureReason, message?: string }
 export type CancelBooking = (request: CancellationRequest) => Promise<CancellationResponse>
