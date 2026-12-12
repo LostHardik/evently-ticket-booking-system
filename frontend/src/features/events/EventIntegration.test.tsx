@@ -8,6 +8,10 @@ const event = { id: 'event-1', eventCode: 'JAZZ-1', name: 'Real Jazz Night', ven
 afterEach(() => vi.unstubAllGlobals())
 
 describe('live event discovery', () => {
+  it('keeps a refreshed protected event URL as the login return destination', () => {
+    render(<MemoryRouter initialEntries={['/events/event-1']}><App /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /sign in to continue/i })).toHaveAttribute('href', '/login?returnTo=%2Fevents%2Fevent-1')
+  })
   it('loads events and sends search to the backend', async () => {
     const fetcher = vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(
       url.includes('/api/auth/login') ? { user: { id: 'u', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' } : { events: [event] }

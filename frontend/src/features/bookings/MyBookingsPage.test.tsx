@@ -37,7 +37,7 @@ describe('personal booking history', () => {
   })
 
   it('explains when the booking history service is not connected', () => {
-    renderBookings({ authStatus: 'authenticated' })
+    renderBookings({ authStatus: 'authenticated', bookingState: { status: 'not-connected' } })
     expect(screen.getByText(/booking history is not available yet/i)).toBeInTheDocument()
   })
 

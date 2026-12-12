@@ -8,6 +8,29 @@ import { AuthProvider } from './AuthContext'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('live authentication', () => {
+  it('shows a connection error when the backend is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/login']}><AuthProvider><App /></AuthProvider></MemoryRouter>)
+    await user.type(screen.getByRole('textbox', { name: /email/i }), 'alex@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'password123')
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not connect to the server/i)
+  })
+
+  it('signs out when a protected request returns 401', async () => {
+    const fetcher = vi.fn((url: string) => Promise.resolve(url.includes('/api/auth/login')
+      ? new Response(JSON.stringify({ user: { id: '1', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' }), { status: 200 })
+      : new Response(JSON.stringify({ error: { code: 'INVALID_TOKEN', message: 'Session expired.' } }), { status: 401 })))
+    vi.stubGlobal('fetch', fetcher)
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/login']}><AuthProvider><App /></AuthProvider></MemoryRouter>)
+    await user.type(screen.getByRole('textbox', { name: /email/i }), 'alex@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'password123')
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }))
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument()
+  })
   it('registers only account fields and redirects to login after success', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ user: { id: '1', name: 'Alex', email: 'alex@example.com', role: 'USER' } }), { status: 201 }))
     vi.stubGlobal('fetch', fetcher)
