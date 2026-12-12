@@ -1,11 +1,28 @@
 import express, { type Express } from 'express'
+import cors from 'cors'
 
 export function createApp(registerRoutes?: (application: Express) => void): Express {
   const application = express()
+  application.use(cors({
+    origin: (origin, callback) => callback(null, !origin || origin === (process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173')),
+  }))
+  application.use(express.json())
+
   application.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' })
   })
   registerRoutes?.(application)
+
+  application.use((_request, response) => {
+    response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } })
+  })
+  application.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+    if (error instanceof SyntaxError && 'body' in error) {
+      response.status(400).json({ error: { code: 'INVALID_JSON', message: 'Malformed JSON request body' } })
+      return
+    }
+    response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } })
+  })
   return application
 }
 

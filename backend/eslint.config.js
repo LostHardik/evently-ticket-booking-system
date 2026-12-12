@@ -5,5 +5,5 @@ export default [
   { ignores: ['dist'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  { files: ['src/**/*.ts'], rules: { 'no-undef': 'off' } },
+  { files: ['src/**/*.ts'], rules: { 'no-undef': 'off', '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
 ]
