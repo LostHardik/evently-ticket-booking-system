@@ -10,6 +10,18 @@ function renderAdmin(path = '/admin', props: Record<string, unknown> = {}) {
 }
 
 describe('administrator access and layout', () => {
+  it('keeps the public preview read-only and separate from protected admin routes', async () => {
+    const user = renderAdmin('/admin-preview', { authStatus: 'authenticated', userRole: 'admin', adminDisplayName: 'Administrator', adminEventState: { status: 'ready', events: [], complete: true } })
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByText(/preview only/i)).toBeInTheDocument()
+    expect(screen.getByText(/administrator event service is not connected yet/i)).toBeInTheDocument()
+    expect(screen.queryByText('Administrator')).not.toBeInTheDocument()
+    expect(screen.queryByText(/no events have been created yet/i)).not.toBeInTheDocument()
+    await user.click(within(screen.getByRole('navigation', { name: /administrator navigation/i })).getByRole('link', { name: /manage events/i }))
+    expect(screen.getByRole('heading', { name: 'Manage Events' })).toBeInTheDocument()
+    expect(screen.getByText(/preview only/i)).toBeInTheDocument()
+  })
+
   it('explains when authentication is not connected without showing admin content', () => {
     renderAdmin()
     expect(screen.getByText(/authentication is not connected yet/i)).toBeInTheDocument()

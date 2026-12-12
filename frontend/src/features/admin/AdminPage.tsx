@@ -7,15 +7,16 @@ interface AdminPageProps {
   adminDisplayName?: string
   eventState: AdminEventState
   now?: Date
+  preview?: boolean
 }
 
-export default function AdminPage({ title, adminDisplayName, eventState, now = new Date() }: AdminPageProps) {
+export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false }: AdminPageProps) {
   const events = eventState.status === 'ready' ? eventState.events : []
   const complete = eventState.status === 'ready' && eventState.complete
   const upcoming = complete ? events.filter(event => new Date(event.dateTime).getTime() > now.getTime()) : []
   const counts = complete ? [events.length, upcoming.length, upcoming.filter(event => event.availableSeats <= 0).length] : null
 
-  return <AdminLayout title={title} adminDisplayName={adminDisplayName}>
+  return <AdminLayout title={title} adminDisplayName={adminDisplayName} preview={preview}>
     <h1>{title}</h1>
     {title === 'Dashboard' && <>
       <div className="admin-summary">

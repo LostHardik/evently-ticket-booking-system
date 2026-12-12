@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 for the homepage. My Bookings is at http://localhost:5173/my-bookings. Login and registration are at http://localhost:5173/login and http://localhost:5173/register. Administrator routes are `/admin` and `/admin/events`; until authentication is connected, they show the authentication-unavailable state. Their authorized views are verified with test-only props.
+Open http://localhost:5173 for the homepage. My Bookings is at http://localhost:5173/my-bookings. Login and registration are at http://localhost:5173/login and http://localhost:5173/register. The homepage Admin button opens `/admin-preview`, a read-only layout preview with no administrator identity or event data. Administrator routes are `/admin` and `/admin/events`; until authentication is connected, they show the authentication-unavailable state. Their authorized views are verified with test-only props.
 
 To verify the frontend:
 

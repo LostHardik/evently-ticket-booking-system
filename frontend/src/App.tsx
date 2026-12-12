@@ -31,6 +31,8 @@ export default function App({ eventState, authStatus, onBook, bookingState, onCa
     <Route path="/my-bookings" element={<MyBookingsPage authStatus={authStatus} bookingState={bookingState ?? { status: 'not-connected' }} onCancel={onCancel} now={now} getNow={getNow} />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
+    <Route path="/admin-preview" element={<AdminPage title="Dashboard" eventState={{ status: 'not-connected' }} preview />} />
+    <Route path="/admin-preview/events" element={<AdminPage title="Manage Events" eventState={{ status: 'not-connected' }} preview />} />
     <Route path="/admin" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName} eventState={adminEventState ?? { status: 'not-connected' }} now={now} /></AdminAccess>} />
     <Route path="/admin/events" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName} eventState={adminEventState ?? { status: 'not-connected' }} now={now} /></AdminAccess>} />
   </Routes>
