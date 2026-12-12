@@ -22,7 +22,7 @@ describe('booking submission and result states', () => {
     const onSubmit = vi.fn()
     renderPanel({ authStatus: 'signed-out', onSubmit })
     expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled()
-    expect(screen.getByRole('link', { name: /sign in to book/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /sign in to book/i })).toHaveAttribute('href', '/login?returnTo=%2Fevents%2Fevent-1')
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
