@@ -1,11 +1,14 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import jwt from 'jsonwebtoken'
 import { PrismaClient } from '@prisma/client'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../app.js'
 
 if (existsSync('.env')) process.loadEnvFile('.env')
+process.env.JWT_SECRET = randomBytes(48).toString('base64url')
+process.env.JWT_EXPIRES_IN = '1h'
 const developmentUrl = process.env.DATABASE_URL
 const testUrl = process.env.TEST_DATABASE_URL
 if (!developmentUrl || !testUrl || !new URL(testUrl).pathname.endsWith('_test')
@@ -18,6 +21,8 @@ const application = createApp(undefined, database)
 const prefix = `B5-${randomUUID()}`.toUpperCase()
 const eventCode = () => `${prefix}-${randomUUID()}`.toUpperCase()
 const future = (days: number) => new Date(Date.now() + days * 86_400_000)
+let token: string
+const get = (path: string) => request(application).get(path).set('Authorization', token)
 
 async function event(overrides: Partial<Parameters<typeof database.event.create>[0]['data']> = {}) {
   return database.event.create({ data: { eventCode: eventCode(), name: 'B5 concert', venue: 'Test hall',
@@ -28,31 +33,42 @@ beforeAll(async () => {
   await database.$connect()
   const rows = await database.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`
   expect(rows[0].name).toBe(decodeURIComponent(new URL(testUrl).pathname.slice(1)))
+  const user = await database.user.create({ data: { name: 'B6 listing user', email: `${randomUUID()}@example.test`, passwordHash: 'test-only-hash' } })
+  token = `Bearer ${jwt.sign({}, process.env.JWT_SECRET!, { algorithm: 'HS256', subject: user.id, expiresIn: '1h' })}`
+  userId = user.id
 })
+
+let userId: string
 
 afterAll(async () => {
   try {
     await database.event.deleteMany({ where: { eventCode: { startsWith: prefix } } })
+    if (userId) await database.user.delete({ where: { id: userId } })
   } finally {
     await database.$disconnect()
   }
 })
 
 describe('GET /api/events', () => {
+  it('requires a valid JWT for listing and search', async () => {
+    expect((await request(application).get('/api/events')).status).toBe(401)
+    expect((await request(application).get('/api/events/search')).status).toBe(401)
+    expect((await request(application).get('/api/events').set('Authorization', 'Bearer invalid')).status).toBe(401)
+  })
   it('returns an empty array with 200 when no upcoming event exists', async () => {
-    const response = await request(application).get('/api/events')
+    const response = await get('/api/events')
     expect(response.status).toBe(200)
     expect(response.body).toEqual({ events: [] })
   })
 
-  it('lists upcoming events publicly in date and stable ID order, including sold-out events', async () => {
+  it('lists upcoming events for a signed-in user in date and stable ID order, including sold-out events', async () => {
     const later = await event({ dateTime: future(80), name: 'Later' })
     const sameTime = future(60)
     const firstTie = await event({ dateTime: sameTime, name: 'First tie', availableSeats: 0 })
     const secondTie = await event({ dateTime: sameTime, name: 'Second tie' })
     await event({ dateTime: future(-2), name: 'Past' })
     await event({ dateTime: new Date(), name: 'Now' })
-    const response = await request(application).get('/api/events')
+    const response = await get('/api/events')
     expect(response.status).toBe(200)
     const expectedTieIds = [firstTie.id, secondTie.id].sort()
     expect(response.body.events.map((item: { id: string }) => item.id)).toEqual([...expectedTieIds, later.id])
@@ -69,7 +85,7 @@ describe('GET /api/events', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(now)
     try {
-      const response = await request(application).get('/api/events')
+      const response = await get('/api/events')
       expect(response.status).toBe(200)
       const resultIds = response.body.events.map((item: { id: string }) => item.id)
       expect(resultIds).not.toContain(startingNow.id)
@@ -101,58 +117,58 @@ describe('GET /api/events/search', () => {
   })
 
   it('matches names and venues by case-insensitive substring and category by exact value', async () => {
-    const name = await request(application).get('/api/events/search').query({ name: ' jAzZ ' })
+    const name = await get('/api/events/search').query({ name: ' jAzZ ' })
     expect(name.status).toBe(200)
     expect(ids(name)).toEqual([jazzNight.id, jazzFestival.id])
-    expect(ids(await request(application).get('/api/events/search').query({ venue: ' cItY ' })))
+    expect(ids(await get('/api/events/search').query({ venue: ' cItY ' })))
       .toEqual([jazzNight.id, jazzFestival.id, sports.id])
-    expect(ids(await request(application).get('/api/events/search').query({ category: 'Music' })))
+    expect(ids(await get('/api/events/search').query({ category: 'Music' })))
       .toEqual([jazzNight.id, jazzFestival.id])
-    expect(ids(await request(application).get('/api/events/search').query({ category: 'music' }))).toEqual([])
+    expect(ids(await get('/api/events/search').query({ category: 'music' }))).toEqual([])
   })
 
   it('accepts the current frontend search and date names', async () => {
-    const response = await request(application).get('/api/events/search')
+    const response = await get('/api/events/search')
       .query({ search: 'jazz', startDate: '2100-01-10', endDate: '2100-01-10' })
     expect(response.status).toBe(200)
     expect(ids(response)).toEqual([jazzNight.id, jazzFestival.id])
   })
 
   it('includes complete UTC start and end dates and supports open date ranges', async () => {
-    expect(ids(await request(application).get('/api/events/search').query({ fromDate: '2100-01-10', toDate: '2100-01-10' })))
+    expect(ids(await get('/api/events/search').query({ fromDate: '2100-01-10', toDate: '2100-01-10' })))
       .toEqual([jazzNight.id, jazzFestival.id])
-    expect(ids(await request(application).get('/api/events/search').query({ fromDate: '2100-01-11' })))
+    expect(ids(await get('/api/events/search').query({ fromDate: '2100-01-11' })))
       .toEqual([summit.id, sports.id])
-    expect(ids(await request(application).get('/api/events/search').query({ toDate: '2100-01-10' })))
+    expect(ids(await get('/api/events/search').query({ toDate: '2100-01-10' })))
       .toEqual([jazzNight.id, jazzFestival.id])
   })
 
   it('includes exact price boundaries, accepts zero and compares integer paise', async () => {
-    expect(ids(await request(application).get('/api/events/search').query({ minPrice: '12.34', maxPrice: '12.34' })))
+    expect(ids(await get('/api/events/search').query({ minPrice: '12.34', maxPrice: '12.34' })))
       .toEqual([jazzFestival.id])
-    expect(ids(await request(application).get('/api/events/search').query({ maxPrice: '0' })))
+    expect(ids(await get('/api/events/search').query({ maxPrice: '0' })))
       .toEqual([jazzNight.id])
-    expect(ids(await request(application).get('/api/events/search').query({ minPrice: '12.35' })))
+    expect(ids(await get('/api/events/search').query({ minPrice: '12.35' })))
       .toEqual([summit.id, sports.id])
   })
 
   it('combines filters using AND and returns an empty array when none match', async () => {
-    const match = await request(application).get('/api/events/search').query({ name: 'jazz', venue: 'arena',
+    const match = await get('/api/events/search').query({ name: 'jazz', venue: 'arena',
       category: 'Music', fromDate: '2100-01-10', toDate: '2100-01-10', minPrice: '12.34', maxPrice: '12.34' })
     expect(ids(match)).toEqual([jazzFestival.id])
-    const none = await request(application).get('/api/events/search').query({ name: 'jazz', category: 'Sports' })
+    const none = await get('/api/events/search').query({ name: 'jazz', category: 'Sports' })
     expect(none.status).toBe(200)
     expect(none.body).toEqual({ events: [] })
   })
 
   it('matches the upcoming listing with no filters or blank optional text', async () => {
-    const listing = await request(application).get('/api/events')
-    const search = await request(application).get('/api/events/search')
+    const listing = await get('/api/events')
+    const search = await get('/api/events/search')
     expect(search.status).toBe(200)
     expect(search.body).toEqual(listing.body)
-    expect((await request(application).get('/api/events/search').query({ name: '  ', venue: '', category: ' ' })).body)
+    expect((await get('/api/events/search').query({ name: '  ', venue: '', category: ' ' })).body)
       .toEqual(listing.body)
-    expect((await request(application).get('/api/events/search').query({ fromDate: '', toDate: ' ', minPrice: '', maxPrice: ' ' })).body)
+    expect((await get('/api/events/search').query({ fromDate: '', toDate: ' ', minPrice: '', maxPrice: ' ' })).body)
       .toEqual(listing.body)
   })
 
@@ -171,7 +187,7 @@ describe('GET /api/events/search', () => {
     [{ name: 'Jazz', search: 'Tech' }, 'conflicting aliases'],
     [{ fromDate: { value: '2100-01-10' } }, 'non-string date'],
   ])('rejects invalid query %s (%s)', async (query, _reason) => {
-    const response = await request(application).get('/api/events/search').query(query)
+    const response = await get('/api/events/search').query(query)
     expect(response.status).toBe(400)
     expect(response.body.error).toMatchObject({ code: 'INVALID_FILTER', message: expect.any(String) })
   })
