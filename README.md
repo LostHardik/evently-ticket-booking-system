@@ -4,7 +4,7 @@ Event ticket booking system for the Incubyte assessment. The project uses a Reac
 
 ## Current status
 
-Phases F1–F7 include a responsive customer homepage at `/`, event details at `/events/:eventId`, personal booking history at `/my-bookings`, login and registration pages at `/login` and `/register`, and guarded administrator management pages. Customer and administrator views work with supplied collections and callbacks. The frontend still reports that authentication, event, booking, cancellation, and administrator event services are not connected. The Express API now has registration and login endpoints, but frontend integration and event/booking APIs remain for later phases. See [FRONTEND_AUDIT.md](FRONTEND_AUDIT.md) for feature and backend contract status.
+Phases F1–F7 include a responsive customer homepage at `/`, event details at `/events/:eventId`, personal booking history at `/my-bookings`, login and registration pages at `/login` and `/register`, and guarded administrator management pages. Customer and administrator views work with supplied collections and callbacks. The frontend services are not yet connected. The Express API has authentication and administrator event creation, update, and deletion; event reads, booking APIs, and frontend integration remain for later phases. See [FRONTEND_AUDIT.md](FRONTEND_AUDIT.md) for feature and backend contract status.
 
 ## Run locally
 
@@ -47,11 +47,11 @@ npm run dev:api
 
 On macOS or Linux, use `cp backend/.env.example backend/.env`. `DATABASE_URL` must point to `evently`; `TEST_DATABASE_URL` must point to the separate `evently_test` database. Both use the standard `postgresql://USER:PASSWORD@localhost:5432/DATABASE?schema=public` form. The test migration command checks that the destination ends in `_test` and differs from the development database. Never put real credentials in the example file or Git. The API defaults to port 5000 and accepts browser requests from `http://localhost:5173`; `PORT` and `FRONTEND_ORIGIN` remain optional. To run both services, run `npm run dev` and `npm run dev:api` in separate terminals.
 
-`GET http://localhost:5000/api/health` returns HTTP 200 with `{ "status": "ok" }`. It reports only that the API is running. Unknown routes return JSON 404; malformed JSON returns JSON 400; unexpected errors return a generic JSON 500 without internal details. Registration and login are available; event and booking endpoints are not yet implemented.
+`GET http://localhost:5000/api/health` returns HTTP 200 with `{ "status": "ok" }`. It reports only that the API is running. Unknown routes return JSON 404; malformed JSON returns JSON 400; unexpected errors return a generic JSON 500 without internal details. Registration, login, and administrator event mutations are available; event reads and booking endpoints are not yet implemented.
 
 Prisma defines `User` (unique email, USER or ADMIN role), `Event` (unique event code, UTC date/time, ticket price and seats), and `Booking` (user and event references, quantity, total price snapshot, CONFIRMED or CANCELLED status). Booking foreign keys restrict deletion of linked users or events. PostgreSQL CHECK constraints reject negative event prices, negative seats, nonpositive quantities, and negative booking totals. The shared Prisma client lives in `backend/src/database.ts`. Migration SQL is committed in `backend/prisma/migrations`; `db:migrate:deploy` applies it to development and `db:migrate:test` applies it to the separate test database. No seed records or administrator credentials are created.
 
-Database prices and totals are **integer paise**. The existing frontend models use INR numbers; future API code must convert at the boundary (INR to paise by multiplying by 100 with decimal validation, paise to INR by dividing by 100). The frontend representation has not changed. Database timestamps use PostgreSQL `timestamptz`, while frontend date/time strings use UTC ISO 8601.
+Database prices and totals are **integer paise**. The existing frontend models use INR numbers; event mutation APIs convert at the boundary (INR to paise after decimal validation, paise to INR for responses). The frontend representation has not changed. Database timestamps use PostgreSQL `timestamptz`, while frontend date/time strings use UTC ISO 8601.
 
 Run the checks from the repository root:
 
@@ -78,7 +78,25 @@ Set `JWT_SECRET` in the ignored `backend/.env` to a random secret of at least 32
 
 To create your own administrator locally, first configure and migrate the development database, then run `npm run admin:create -w backend` in an interactive terminal. Enter the name and email at the prompts; password input is hidden. The command validates the same credential rules, rejects duplicate emails without promoting existing users, and never creates a default account. It does not accept a password as a command-line argument. Automated tests use only `evently_test` and create temporary accounts that they remove afterward.
 
-The frontend login and registration pages are **not yet connected** to these endpoints. There is no refresh token, password reset, email verification, OAuth, event management API, or booking API in B3.
+The frontend login and registration pages are **not yet connected** to these endpoints. There is no refresh token, password reset, email verification, or OAuth. Phase B4 adds administrator event mutations; event reads and booking APIs remain pending.
+
+## Administrator event APIs (Phase B4)
+
+All three routes require `Authorization: Bearer TOKEN` for a current `ADMIN` user. A missing or invalid token returns 401; a signed-in `USER` returns 403. The frontend still uses supplied callbacks and does not call these APIs.
+
+`POST /api/events` accepts `eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`, and `availableSeats`. For example:
+
+```json
+{"eventCode":"MUSIC-001","name":"Live concert","venue":"City Hall","category":"Music","dateTime":"2030-06-01T18:30:00.000Z","ticketPrice":12.34,"availableSeats":20}
+```
+
+Success returns 201 and `{ "event": { "id", "eventCode", "name", "venue", "category", "dateTime", "ticketPrice", "availableSeats" } }` with the actual stored event. The server generates `id`. Text is trimmed and event codes are uppercased; codes must be unique after normalization. Text fields must be nonblank strings. `dateTime` must be a valid UTC ISO 8601 timestamp ending in `Z`. Prices are finite, nonnegative INR numbers with at most two decimal places and are stored as integer paise. Seats must be a nonnegative integer. Both stored integers must fit PostgreSQL's signed 32-bit range. Invalid or unsupported fields return 400; duplicate codes return 409, including concurrent insert conflicts.
+
+`PUT /api/events/:id` accepts the same fields **except `availableSeats`** and returns 200 with `{ "event": ... }`. All editable fields are required. The event may retain its own code; another event's code returns 409. `id`, `availableSeats`, and other unsupported fields return 400. This route never changes inventory. Seat increases are reserved for the later add-seats endpoint. Existing booking rows and their stored total-price snapshots remain intact when event details or price change.
+
+`DELETE /api/events/:id` returns an empty 204 response when an event has no bookings. A missing event returns 404. Any associated booking, including a cancelled booking, prevents deletion and returns 409 `EVENT_HAS_BOOKINGS`; PostgreSQL's restrictive foreign key enforces this even during concurrent activity. Historical bookings are never cascaded away.
+
+Errors use `{ "error": { "code": "...", "message": "..." } }`. Invalid input returns 400 `INVALID_INPUT`; duplicate codes return 409 `DUPLICATE_CODE`. Unexpected failures return the existing generic 500 response.
 
 Implementation references: [bcrypt.js password limits](https://github.com/dcodeIO/bcrypt.js#security-considerations) and [jsonwebtoken signing and verification](https://github.com/auth0/node-jsonwebtoken#readme).
 
@@ -109,11 +127,13 @@ Phase F7 adds guarded creation at `/admin/events/new`, editing at `/admin/events
 
 I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. In Phase F7, Codex read the assessment, wrote and ran separate RED tests for creating, editing, deleting, and adding seats, implemented each GREEN stage with local commits, added validation and access tests, and audited frontend and backend contracts. In Phase B1, Codex reviewed the existing starter, wrote and ran failing Supertest tests before implementing the health route and request handling, simplified dependencies, and verified the built API over HTTP. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
-In Phase B2, Codex checked PostgreSQL connectivity and Prisma compatibility, wrote and ran model tests before creating the schema, then wrote and ran integrity tests before adding SQL CHECK constraints. Codex prepared the two databases, applied committed migrations, and documented the setup. In Phase B3, Codex wrote and ran failing PostgreSQL-backed tests for registration, login, protected routes, and local administrator creation before implementing each feature. Codex added bcrypt password hashing, signed JWTs, role checks against the database, and the administrator command.
+In Phase B2, Codex checked PostgreSQL connectivity and Prisma compatibility, wrote and ran model tests before creating the schema, then wrote and ran integrity tests before adding SQL CHECK constraints. Codex prepared the two databases, applied committed migrations, and documented the setup. In Phase B3, Codex wrote and ran failing PostgreSQL-backed tests for registration, login, protected routes, and local administrator creation before implementing each feature. Codex added bcrypt password hashing, signed JWTs, role checks against the database, and the administrator command. In Phase B4, Codex wrote and ran PostgreSQL-backed RED tests for event creation, update, and deletion before implementing each API, then checked data persistence, authorization, booking price snapshots, and restrictive deletion.
 
 Every AI-assisted commit for this work includes the required co-author trailer. Five original saved Codex session files are preserved unchanged in `prompts/`. The current session is still active and cannot yet be captured as a complete record; after it ends, the project owner must export or copy its complete original record, along with any other assessment conversations not already present. Do not replace them with summaries.
 
 Several Phase F7 commits have an extra `-m` line before the co-author trailer because of PowerShell argument handling. Their trailers are present, but the exact blank-line format requested by the assessment was not met. The commit history has been preserved as requested.
+
+The Phase B4 RED and GREEN commits also contain the required trailer, but Git's default message cleanup collapsed two empty lines before the trailer to one. These commits were not rewritten. The B4 documentation commit uses verbatim cleanup to retain two empty lines.
 
 ## Assessment progress
 
@@ -127,4 +147,5 @@ Several Phase F7 commits have an extra `-m` line before the co-author trailer be
 - Phase B1 minimal Express API, request handling, tests, and run scripts: implemented; business endpoints are deferred to later backend phases.
 - Phase B2 PostgreSQL and Prisma schema, migrations, integrity constraints, and test database: implemented; no data APIs yet.
 - Phase B3 registration, login, token verification, administrator authorization middleware, and local administrator creation: implemented; frontend integration pending.
-- Event and booking APIs, frontend integration, screenshots, and original AI conversation exports: pending. The test report is in [TEST_REPORT.md](TEST_REPORT.md).
+- Phase B4 administrator event creation, update, and deletion APIs: implemented; frontend integration pending.
+- Event listing/search, booking APIs, frontend integration, screenshots, and original AI conversation exports: pending. The test report is in [TEST_REPORT.md](TEST_REPORT.md).
