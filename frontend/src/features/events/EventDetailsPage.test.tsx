@@ -69,4 +69,13 @@ describe('event details and navigation', () => {
     await user.click(screen.getByRole('button', { name: /retry/i }))
     expect(retry).toHaveBeenCalledOnce()
   })
+
+  it('passes a supplied authenticated booking service through the event route', async () => {
+    const onBook = vi.fn().mockResolvedValue({ ok: true, booking: { id: 'booking-1', eventName: event.name, tickets: 1, totalPrice: 250, status: 'confirmed' } })
+    const user = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/events/event-17']}><App eventState={{ status: 'ready', events: [event] }} authStatus="authenticated" onBook={onBook} /></MemoryRouter>)
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+    expect(onBook).toHaveBeenCalledExactlyOnceWith({ eventId: 'event-17', tickets: 1 })
+    expect(await screen.findByRole('heading', { name: /booking confirmed/i })).toBeInTheDocument()
+  })
 })

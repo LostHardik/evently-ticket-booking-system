@@ -179,3 +179,6 @@ a { color: inherit; }
 .confirm-booking { width: 100%; min-height: 44px; margin-top: 20px; border: 0; border-radius: 7px; background: #d93650; color: #fff; font-weight: 700; }
 .confirm-booking:disabled { background: #e9e9ec; color: #687181; cursor: not-allowed; }
 .booking-service-note { margin: 10px 0 0; color: #687181; font-size: 12px; text-align: center; }
+.booking-service-note a { color: #ad2540; font-weight: 700; }
+.booking-confirmation .event-details { margin: 23px 0; }
+.booking-confirmation .back-to-events { margin-bottom: 0; }

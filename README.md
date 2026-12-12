@@ -4,7 +4,7 @@ Event ticket booking system for the Incubyte assessment. The project uses a Reac
 
 ## Current status
 
-Phases F1–F3 include a responsive customer homepage at `/` and login and registration pages at `/login` and `/register`. The homepage has a header, section navigation, introduction, and event discovery area. Event cards, search, and filters work with supplied event collections; the actual homepage reports that the event service is not connected and does not show sample records. Both forms validate input and expose typed submission callbacks for later backend integration. Valid submissions currently explain that the authentication service is not connected; they do not create accounts or sessions. The Express API currently has a health endpoint only.
+Phases F1–F4 include a responsive customer homepage at `/`, event details at `/events/:eventId`, and login and registration pages at `/login` and `/register`. Event cards, search, filters, details, and booking controls work with supplied event collections and callbacks. The actual application reports that event, authentication, and booking services are not connected; it does not show sample records or create bookings. The Express API currently has a health endpoint only.
 
 ## Run locally
 
@@ -40,10 +40,14 @@ The root `npm test` script also invokes backend tests. Backend test setup is out
 
 An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime`, `ticketPrice`, and `availableSeats`. `ticketPrice` is a number of Indian rupees (INR), including optional paise; the future API must preserve this representation. Event dates and times display in UTC. Date filters use inclusive UTC calendar dates. The frontend accepts supplied collections, loading and error states, and an optional retry callback. Until the real event API is connected, the homepage remains in the not-connected state and booking actions remain unavailable.
 
+## Booking interface
+
+Event details resolve from a supplied event collection, including when `/events/:eventId` is opened directly. The booking panel accepts an explicit authentication status and an optional asynchronous booking callback. Its request contains only `{ eventId, tickets }`, matching the assessment's ticket-count field; the future API uses the event ID in the route and sends `{ tickets }` in the request body. A successful callback must supply a confirmed booking ID, event name, ticket count, total price, and status before the interface displays confirmation. The displayed total is an estimate calculated in integer paise; the backend must validate inventory, authentication, and the authoritative price.
+
 
 ## My AI Usage
 
-I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
+I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
 Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
 
@@ -52,4 +56,5 @@ Every AI-assisted commit for this work includes the required co-author trailer. 
 - Phase F1 login and registration pages: implemented; backend integration pending.
 - Phase F2 homepage, header and navigation: implemented.
 - Phase F3 event discovery interface: implemented for supplied collections; real event API and booking integration pending.
+- Phase F4 event details and booking interface: implemented for supplied event and booking service responses; real authentication and booking API pending.
 - PostgreSQL-backed API, token authentication, admin authorization, automated tests, screenshots, and test report: pending.

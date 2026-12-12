@@ -2,9 +2,16 @@ import { Link, useParams } from 'react-router-dom'
 import CustomerLayout from '../home/CustomerLayout'
 import BookingPanel from '../bookings/BookingPanel'
 import type { EventState } from './EventDiscovery'
+import type { AuthStatus, SubmitBooking } from '../bookings/booking.types'
 import { formatEventDate, formatPrice, getAvailability } from './eventPresentation'
 
-export default function EventDetailsPage({ eventState }: { eventState: EventState }) {
+interface EventDetailsPageProps {
+  eventState: EventState
+  authStatus?: AuthStatus
+  onBook?: SubmitBooking
+}
+
+export default function EventDetailsPage({ eventState, authStatus, onBook }: EventDetailsPageProps) {
   const { eventId } = useParams()
   const event = eventState.status === 'ready' ? eventState.events.find((item) => item.id === eventId) : undefined
 
@@ -27,7 +34,7 @@ export default function EventDetailsPage({ eventState }: { eventState: EventStat
             <div><dt>Seats</dt><dd>{event.availableSeats} seats available</dd></div>
           </dl>
         </div>
-        <BookingPanel key={event.id} event={event} />
+        <BookingPanel key={event.id} event={event} authStatus={authStatus} onSubmit={onBook} />
       </div>}
     </section>
   </CustomerLayout>

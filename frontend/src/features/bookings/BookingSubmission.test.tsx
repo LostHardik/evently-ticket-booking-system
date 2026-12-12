@@ -100,6 +100,21 @@ describe('booking submission and result states', () => {
     expect(screen.queryByText(/booking confirmed/i)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['AUTH_REQUIRED', /sign in is required/i],
+    ['SOLD_OUT', /event is sold out/i],
+    ['EVENT_STARTED', /event has started/i],
+    ['EVENT_NOT_FOUND', /event is no longer available/i],
+    ['REQUEST_FAILED', /booking request failed/i],
+  ])('shows the supplied %s failure without confirming a booking', async (reason, message) => {
+    const onSubmit = vi.fn().mockResolvedValue({ ok: false, reason })
+    const user = renderPanel({ authStatus: 'authenticated', onSubmit })
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByText(/booking confirmed/i)).not.toBeInTheDocument()
+    if (reason !== 'REQUEST_FAILED') expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled()
+  })
+
   it('rechecks start time when the customer submits', async () => {
     let currentTime = now
     const onSubmit = vi.fn()
