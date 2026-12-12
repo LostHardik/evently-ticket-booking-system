@@ -84,4 +84,23 @@ export function registerEventRoutes(application: Express, database: PrismaClient
       next(error)
     }
   })
+
+  application.delete('/api/events/:id', authenticate(database), requireAdmin, async (request, response, next) => {
+    try {
+      await database.event.delete({ where: { id: request.params.id } })
+      response.status(204).send()
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2003') {
+          response.status(409).json({ error: { code: 'EVENT_HAS_BOOKINGS', message: 'Event has bookings and cannot be deleted.' } })
+          return
+        }
+        if (error.code === 'P2025') {
+          response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
+          return
+        }
+      }
+      next(error)
+    }
+  })
 }
