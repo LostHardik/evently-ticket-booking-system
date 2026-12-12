@@ -44,18 +44,19 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
   const currentAuthStatus = authStatus ?? (auth.session ? 'authenticated' : 'signed-out')
   const currentRole = userRole ?? (auth.session?.user.role === 'ADMIN' ? 'admin' : 'customer')
   const [liveAdminState, setLiveAdminState] = useState<AdminEventState>({ status: 'loading' })
+  const [adminDataToken, setAdminDataToken] = useState<string | undefined>()
   const [adminReload, setAdminReload] = useState(0)
   const request = auth.request
+  const token = auth.session?.token
   useEffect(() => {
-    if (adminEventState || currentRole !== 'admin' || !auth.session) return
+    if (adminEventState || currentRole !== 'admin' || !token) return
     const controller = new AbortController()
-    setLiveAdminState({ status: 'loading' })
     request<{ events: Event[] }>('/api/admin/events', { signal: controller.signal })
-      .then(result => setLiveAdminState({ status: 'ready', events: result.events, complete: true }))
-      .catch(error => { if (error?.name !== 'AbortError') setLiveAdminState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load events.', onRetry: () => setAdminReload(value => value + 1) }) })
+      .then(result => { setAdminDataToken(token); setLiveAdminState({ status: 'ready', events: result.events, complete: true }) })
+      .catch(error => { if (error?.name !== 'AbortError') { setAdminDataToken(token); setLiveAdminState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load events.', onRetry: () => setAdminReload(value => value + 1) }) } })
     return () => controller.abort()
-  }, [adminEventState, currentRole, auth.session?.token, request, adminReload])
-  const effectiveAdminState = adminEventState ?? liveAdminState
+  }, [adminEventState, currentRole, token, request, adminReload])
+  const effectiveAdminState = adminEventState ?? (adminDataToken === token ? liveAdminState : { status: 'loading' } as AdminEventState)
   const [localAdminEvents, setLocalAdminEvents] = useState<{ source?: AdminEventState, events: Event[] } | null>(null)
   const [adminFeedback, setAdminFeedback] = useState('')
   const currentAdminState: AdminEventState = effectiveAdminState.status === 'ready' && localAdminEvents?.source === effectiveAdminState
@@ -103,9 +104,9 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
     }
   })
   return <Routes>
-    <Route path="/" element={<HomePage eventState={eventState} />} />
-    <Route path="/events/:eventId" element={eventState ? <EventDetailsPage eventState={eventState} authStatus={currentAuthStatus} onBook={onBook} /> : <LiveEventDetails authStatus={currentAuthStatus} onBook={onBook} />} />
-    <Route path="/my-bookings" element={bookingState ? <MyBookingsPage authStatus={currentAuthStatus} bookingState={bookingState} onCancel={onCancel} now={now} getNow={getNow} /> : <LiveBookings authStatus={currentAuthStatus} now={now} getNow={getNow} />} />
+    <Route path="/" element={<HomePage key={token ?? 'anonymous'} eventState={eventState} />} />
+    <Route path="/events/:eventId" element={eventState ? <EventDetailsPage eventState={eventState} authStatus={currentAuthStatus} onBook={onBook} /> : <LiveEventDetails key={token ?? 'anonymous'} authStatus={currentAuthStatus} onBook={onBook} />} />
+    <Route path="/my-bookings" element={bookingState ? <MyBookingsPage authStatus={currentAuthStatus} bookingState={bookingState} onCancel={onCancel} now={now} getNow={getNow} /> : <LiveBookings key={token ?? 'anonymous'} authStatus={currentAuthStatus} now={now} getNow={getNow} />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/admin" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName ?? auth.session?.user.name} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={deleteEvent} onDeleted={deleted} onAddSeats={addSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
@@ -120,15 +121,15 @@ function LiveBookings({ authStatus, now, getNow }: { authStatus: AuthStatus, now
   const [state, setState] = useState<BookingHistoryState>({ status: 'loading' })
   const [reload, setReload] = useState(0)
   const request = auth.request
+  const token = auth.session?.token
   useEffect(() => {
-    if (!auth.session) return
+    if (!token) return
     const controller = new AbortController()
-    setState({ status: 'loading' })
     request<{ bookings: BookingRecord[] }>('/api/bookings/me', { signal: controller.signal })
       .then(result => setState({ status: 'available', bookings: result.bookings }))
       .catch(error => { if (error?.name !== 'AbortError') setState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load bookings.', onRetry: () => setReload(value => value + 1) }) })
     return () => controller.abort()
-  }, [auth.session?.token, request, reload])
+  }, [token, request, reload])
   const cancel: CancelBooking = async ({ bookingId }) => {
     try {
       const result = await request<{ booking: BookingRecord }>(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' })
@@ -152,15 +153,15 @@ function LiveEventDetails({ authStatus, onBook }: { authStatus: AuthStatus, onBo
   const [state, setState] = useState<EventState>({ status: 'loading' })
   const [reload, setReload] = useState(0)
   const request = auth.request
+  const token = auth.session?.token
   useEffect(() => {
-    if (!eventId || !auth.session) return
+    if (!eventId || !token) return
     const controller = new AbortController()
-    setState({ status: 'loading' })
     request<{ event: Event }>(`/api/events/${encodeURIComponent(eventId)}`, { signal: controller.signal })
       .then(result => setState({ status: 'ready', events: [result.event] }))
       .catch(error => { if (error?.name !== 'AbortError') setState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load event.', onRetry: () => setReload(value => value + 1) }) })
     return () => controller.abort()
-  }, [eventId, auth.session?.token, request, reload])
+  }, [eventId, token, request, reload])
   const submit: SubmitBooking = onBook ?? (async ({ eventId: selectedId, tickets }) => {
     try {
       const result = await request<{ booking: BookingConfirmation }>(`/api/events/${encodeURIComponent(selectedId)}/book`, { method: 'POST', body: { tickets } })

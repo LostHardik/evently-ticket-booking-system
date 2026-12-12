@@ -10,26 +10,20 @@ export default function HomePage({ eventState }: { eventState?: EventState }) {
   const auth = useOptionalAuth()
   const [filters, setFilters] = useState<EventFilters>(emptyFilters)
   const [liveState, setLiveState] = useState<EventState>({ status: 'loading' })
-  const [allEvents, setAllEvents] = useState<Event[]>([])
+  const [allEvents, setAllEvents] = useState<Event[] | null>(null)
   const [reload, setReload] = useState(0)
   const request = auth?.request
   const token = auth?.session?.token
-  const filterKey = JSON.stringify(filters)
 
   useEffect(() => {
     if (eventState || !token || !request) return
     const controller = new AbortController()
-    setLiveState({ status: 'loading' })
     request<{ events: Event[] }>('/api/events', { signal: controller.signal })
-      .then(result => { setAllEvents(result.events); if (!Object.values(filters).some(Boolean)) setLiveState({ status: 'ready', events: result.events }) })
+      .then(result => setAllEvents(result.events))
       .catch(error => { if (error?.name !== 'AbortError') setLiveState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load events.', onRetry: () => setReload(value => value + 1) }) })
     return () => controller.abort()
     // A fresh list is needed after sign-in or an explicit retry.
   }, [eventState, token, request, reload])
-
-  useEffect(() => {
-    if (!eventState && token && !Object.values(filters).some(Boolean)) setLiveState({ status: 'ready', events: allEvents })
-  }, [eventState, token, filterKey, allEvents])
 
   useEffect(() => {
     if (eventState || !token || !request || !Object.values(filters).some(Boolean)) return
@@ -39,16 +33,15 @@ export default function HomePage({ eventState }: { eventState?: EventState }) {
     const values: Record<string, string> = { name: filters.search.trim(), venue: filters.venue.trim(), category: filters.category,
       fromDate: filters.startDate, toDate: filters.endDate, minPrice: filters.minPrice, maxPrice: filters.maxPrice }
     for (const [key, value] of Object.entries(values)) if (value) query.set(key, value)
-    setLiveState({ status: 'loading' })
     request<{ events: Event[] }>(`/api/events/search?${query}`, { signal: controller.signal })
       .then(result => setLiveState({ status: 'ready', events: result.events }))
       .catch(error => { if (error?.name !== 'AbortError') setLiveState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not search events.', onRetry: () => setReload(value => value + 1) }) })
     return () => controller.abort()
-  }, [eventState, token, request, filterKey, reload])
+  }, [eventState, token, request, filters, reload])
 
   const liveEventState = !auth ? { status: 'not-connected' } as EventState
     : !token ? { status: 'error', message: 'Sign in to explore events.' } as EventState
-    : Object.values(filters).some(Boolean) ? liveState : allEvents.length ? { status: 'ready', events: allEvents } as EventState : liveState
+    : Object.values(filters).some(Boolean) ? liveState : allEvents ? { status: 'ready', events: allEvents } as EventState : liveState
 
   return <CustomerLayout search={filters.search} onSearchChange={(search) => setFilters((current) => ({ ...current, search }))}>
     <section className="home-hero" aria-labelledby="home-heading">
@@ -66,6 +59,6 @@ export default function HomePage({ eventState }: { eventState?: EventState }) {
       </div>
     </section>
 
-    <EventDiscovery eventState={eventState ?? liveEventState} filters={filters} onFiltersChange={setFilters} serverFiltered={!eventState && !!auth} availableCategories={!eventState && auth ? getCategories(allEvents) : undefined} />
+    <EventDiscovery eventState={eventState ?? liveEventState} filters={filters} onFiltersChange={setFilters} serverFiltered={!eventState && !!auth} availableCategories={!eventState && auth ? getCategories(allEvents ?? []) : undefined} />
   </CustomerLayout>
 }
