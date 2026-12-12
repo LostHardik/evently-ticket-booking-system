@@ -62,3 +62,96 @@ describe('GET /api/events', () => {
     expect(response.body.events.some((item: { availableSeats: number }) => item.availableSeats === 0)).toBe(true)
   })
 })
+
+describe('GET /api/events/search', () => {
+  let jazzNight: Awaited<ReturnType<typeof event>>
+  let jazzFestival: Awaited<ReturnType<typeof event>>
+  let summit: Awaited<ReturnType<typeof event>>
+  let sports: Awaited<ReturnType<typeof event>>
+  const ids = (response: { body: { events: { id: string }[] } }) => response.body.events.map(item => item.id)
+
+  beforeAll(async () => {
+    jazzNight = await event({ name: 'Jazz Night', venue: 'City Hall', category: 'Music',
+      dateTime: new Date('2100-01-10T00:00:00.000Z'), ticketPrice: 0, availableSeats: 0 })
+    jazzFestival = await event({ name: 'Jazz Festival', venue: 'City Arena', category: 'Music',
+      dateTime: new Date('2100-01-10T23:59:59.000Z'), ticketPrice: 1234 })
+    summit = await event({ name: 'Tech Summit', venue: 'Conference Center', category: 'Conference',
+      dateTime: new Date('2100-01-11T12:00:00.000Z'), ticketPrice: 5000 })
+    sports = await event({ name: 'Sports Day', venue: 'City Hall', category: 'Sports',
+      dateTime: new Date('2100-02-01T12:00:00.000Z'), ticketPrice: 1235 })
+    await event({ name: 'Jazz Past', dateTime: new Date('2020-01-01T12:00:00.000Z') })
+  })
+
+  it('matches names and venues by case-insensitive substring and category by exact value', async () => {
+    const name = await request(application).get('/api/events/search').query({ name: ' jAzZ ' })
+    expect(name.status).toBe(200)
+    expect(ids(name)).toEqual([jazzNight.id, jazzFestival.id])
+    expect(ids(await request(application).get('/api/events/search').query({ venue: ' cItY ' })))
+      .toEqual([jazzNight.id, jazzFestival.id, sports.id])
+    expect(ids(await request(application).get('/api/events/search').query({ category: 'Music' })))
+      .toEqual([jazzNight.id, jazzFestival.id])
+    expect(ids(await request(application).get('/api/events/search').query({ category: 'music' }))).toEqual([])
+  })
+
+  it('accepts the current frontend search and date names', async () => {
+    const response = await request(application).get('/api/events/search')
+      .query({ search: 'jazz', startDate: '2100-01-10', endDate: '2100-01-10' })
+    expect(response.status).toBe(200)
+    expect(ids(response)).toEqual([jazzNight.id, jazzFestival.id])
+  })
+
+  it('includes complete UTC start and end dates and supports open date ranges', async () => {
+    expect(ids(await request(application).get('/api/events/search').query({ fromDate: '2100-01-10', toDate: '2100-01-10' })))
+      .toEqual([jazzNight.id, jazzFestival.id])
+    expect(ids(await request(application).get('/api/events/search').query({ fromDate: '2100-01-11' })))
+      .toEqual([summit.id, sports.id])
+    expect(ids(await request(application).get('/api/events/search').query({ toDate: '2100-01-10' })))
+      .toEqual([jazzNight.id, jazzFestival.id])
+  })
+
+  it('includes exact price boundaries, accepts zero and compares integer paise', async () => {
+    expect(ids(await request(application).get('/api/events/search').query({ minPrice: '12.34', maxPrice: '12.34' })))
+      .toEqual([jazzFestival.id])
+    expect(ids(await request(application).get('/api/events/search').query({ maxPrice: '0' })))
+      .toEqual([jazzNight.id])
+    expect(ids(await request(application).get('/api/events/search').query({ minPrice: '12.35' })))
+      .toEqual([summit.id, sports.id])
+  })
+
+  it('combines filters using AND and returns an empty array when none match', async () => {
+    const match = await request(application).get('/api/events/search').query({ name: 'jazz', venue: 'arena',
+      category: 'Music', fromDate: '2100-01-10', toDate: '2100-01-10', minPrice: '12.34', maxPrice: '12.34' })
+    expect(ids(match)).toEqual([jazzFestival.id])
+    const none = await request(application).get('/api/events/search').query({ name: 'jazz', category: 'Sports' })
+    expect(none.status).toBe(200)
+    expect(none.body).toEqual({ events: [] })
+  })
+
+  it('matches the upcoming listing with no filters or blank optional text', async () => {
+    const listing = await request(application).get('/api/events')
+    const search = await request(application).get('/api/events/search')
+    expect(search.status).toBe(200)
+    expect(search.body).toEqual(listing.body)
+    expect((await request(application).get('/api/events/search').query({ name: '  ', venue: '', category: ' ' })).body)
+      .toEqual(listing.body)
+  })
+
+  it.each([
+    [{ fromDate: '2100-02-30' }, 'invalid calendar date'],
+    [{ toDate: '2100-1-10' }, 'non-ISO date'],
+    [{ fromDate: '2100-02-01', toDate: '2100-01-10' }, 'reversed dates'],
+    [{ minPrice: '-1' }, 'negative price'],
+    [{ minPrice: 'NaN' }, 'invalid price'],
+    [{ maxPrice: 'Infinity' }, 'non-finite price'],
+    [{ maxPrice: '1.001' }, 'sub-paise price'],
+    [{ maxPrice: '21474836.48' }, 'overflow price'],
+    [{ minPrice: '12.35', maxPrice: '12.34' }, 'reversed prices'],
+    [{ name: ['jazz', 'tech'] }, 'repeated name'],
+    [{ minPrice: ['0', '1'] }, 'repeated price'],
+    [{ fromDate: { value: '2100-01-10' } }, 'non-string date'],
+  ])('rejects invalid query %s (%s)', async (query, _reason) => {
+    const response = await request(application).get('/api/events/search').query(query)
+    expect(response.status).toBe(400)
+    expect(response.body.error).toMatchObject({ code: 'INVALID_FILTER', message: expect.any(String) })
+  })
+})
