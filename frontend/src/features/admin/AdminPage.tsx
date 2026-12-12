@@ -4,8 +4,9 @@ import type { AdminEventState } from './admin.types'
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import type { Event } from '../events/event.types'
-import type { DeleteEvent } from './admin.types'
+import type { AddSeats, DeleteEvent } from './admin.types'
 import DeleteEventDialog from './DeleteEventDialog'
+import AddSeatsDialog from './AddSeatsDialog'
 
 interface AdminPageProps {
   title: 'Dashboard' | 'Manage Events'
@@ -16,13 +17,18 @@ interface AdminPageProps {
   feedback?: string
   onDeleteEvent?: DeleteEvent
   onDeleted?: (eventId: string) => void
+  onAddSeats?: AddSeats
+  onSeatsAdded?: (event: Event) => void
 }
 
-export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback, onDeleteEvent, onDeleted }: AdminPageProps) {
+export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback, onDeleteEvent, onDeleted, onAddSeats, onSeatsAdded }: AdminPageProps) {
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
   const [deletePending, setDeletePending] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const deleteTrigger = useRef<HTMLButtonElement | null>(null)
+  const [seatTarget, setSeatTarget] = useState<Event | null>(null)
+  const seatTrigger = useRef<HTMLButtonElement | null>(null)
+  function closeSeats() { setSeatTarget(null); seatTrigger.current?.focus() }
   function closeDelete() {
     setDeleteTarget(null)
     setDeleteError('')
@@ -58,7 +64,8 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
     {eventState.status === 'loading' && <div className="admin-data-message" role="status">Loading events…</div>}
     {eventState.status === 'error' && <div className="admin-data-message"><p role="alert">{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
     {eventState.status === 'ready' && events.length === 0 && <div className="admin-data-message"><p>No events have been created yet.</p></div>}
-    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} /></section>}
+    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} onAddSeats={(event, trigger) => { seatTrigger.current = trigger; setSeatTarget(event) }} /></section>}
     {deleteTarget && !preview && <DeleteEventDialog event={deleteTarget} pending={deletePending} error={deleteError} serviceAvailable={Boolean(onDeleteEvent)} onClose={closeDelete} onConfirm={confirmDelete} />}
+    {seatTarget && !preview && <AddSeatsDialog event={seatTarget} onAddSeats={onAddSeats} onAdded={event => onSeatsAdded?.(event)} onClose={closeSeats} />}
   </AdminLayout>
 }
