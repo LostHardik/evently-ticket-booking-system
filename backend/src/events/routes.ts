@@ -4,6 +4,7 @@ import { authenticate, requireAdmin } from '../auth/middleware.js'
 
 const maxInteger = 2_147_483_647
 class EventStartedDuringBooking extends Error {}
+class EventStartedDuringSeatAddition extends Error {}
 type EventFields = Pick<Event, 'eventCode' | 'name' | 'venue' | 'category' | 'dateTime' | 'ticketPrice'>
 
 function validDate(value: unknown): Date | null {
@@ -239,6 +240,51 @@ export function registerEventRoutes(application: Express, database: PrismaClient
       }
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
         response.status(409).json({ error: { code: 'BOOKING_CONFLICT', message: 'Booking conflicted with another change. Please retry.' } })
+        return
+      }
+      next(error)
+    }
+  })
+
+  application.post('/api/events/:id/add-seats', authenticate(database), requireAdmin, async (request, response, next) => {
+    const body = request.body as Record<string, unknown> | undefined
+    const seats = body?.seats
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1
+      || typeof seats !== 'number' || !Number.isInteger(seats) || seats < 1 || seats > maxInteger) {
+      response.status(400).json({ error: { code: 'INVALID_SEATS', message: 'Seats must be a positive whole number.' } })
+      return
+    }
+    try {
+      const result = await database.$transaction(async transaction => {
+        const changed = await transaction.event.updateMany({
+          where: { id: request.params.id, dateTime: { gt: new Date() },
+            availableSeats: { lte: maxInteger - seats } },
+          data: { availableSeats: { increment: seats } },
+        })
+        const event = await transaction.event.findUnique({ where: { id: request.params.id } })
+        if (!event) return { kind: 'missing' } as const
+        if (changed.count !== 1) return { kind: event.dateTime <= new Date() ? 'started' : 'limit' } as const
+        if (event.dateTime <= new Date()) throw new EventStartedDuringSeatAddition()
+        return { kind: 'added', event } as const
+      })
+      if (result.kind !== 'added') {
+        const errors = {
+          missing: [404, 'EVENT_NOT_FOUND', 'Event not found.'],
+          started: [409, 'EVENT_STARTED', 'Event has already started.'],
+          limit: [409, 'INVENTORY_LIMIT', 'Seat inventory would exceed the supported range.'],
+        } as const
+        const [status, code, message] = errors[result.kind]
+        response.status(status).json({ error: { code, message } })
+        return
+      }
+      response.json({ event: publicEvent(result.event) })
+    } catch (error) {
+      if (error instanceof EventStartedDuringSeatAddition) {
+        response.status(409).json({ error: { code: 'EVENT_STARTED', message: 'Event has already started.' } })
+        return
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        response.status(409).json({ error: { code: 'INVENTORY_CONFLICT', message: 'Seat inventory changed. Please retry.' } })
         return
       }
       next(error)
