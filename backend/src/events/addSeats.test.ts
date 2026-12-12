@@ -17,6 +17,7 @@ if (!developmentUrl || !testUrl || !new URL(testUrl).pathname.endsWith('_test')
 }
 
 const database = new PrismaClient({ datasources: { db: { url: testUrl } } })
+const competingDatabase = new PrismaClient({ datasources: { db: { url: testUrl } } })
 const application = createApp(undefined, database)
 const prefix = `B8-${randomUUID()}`.toUpperCase()
 const userIds: string[] = []
@@ -48,6 +49,7 @@ let customerToken: string
 let customerId: string
 beforeAll(async () => {
   await database.$connect()
+  await competingDatabase.$connect()
   const rows = await database.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`
   expect(rows[0].name).toBe(decodeURIComponent(new URL(testUrl).pathname.slice(1)))
   adminToken = tokenFor((await user('ADMIN')).id)
@@ -63,6 +65,7 @@ afterAll(async () => {
     await database.user.deleteMany({ where: { id: { in: userIds } } })
   } finally {
     await database.$disconnect()
+    await competingDatabase.$disconnect()
   }
 })
 
@@ -135,5 +138,19 @@ describe('POST /api/events/:id/add-seats', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('rolls back an addition if the event starts while its row is locked', async () => {
+    const concert = await event({ seats: 5, dateTime: new Date(Date.now() + 400) })
+    let pending: Promise<Awaited<ReturnType<typeof addSeats>>> | undefined
+    await competingDatabase.$transaction(async transaction => {
+      await transaction.event.update({ where: { id: concert.id }, data: { name: 'Locked concert' } })
+      pending = Promise.resolve(addSeats(concert.id, adminToken, { seats: 2 }))
+      await new Promise(resolve => setTimeout(resolve, 650))
+    })
+    const response = await pending!
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('EVENT_STARTED')
+    expect((await database.event.findUniqueOrThrow({ where: { id: concert.id } })).availableSeats).toBe(5)
   })
 })
