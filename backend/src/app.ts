@@ -1,7 +1,10 @@
 import express, { type Express } from 'express'
 import cors from 'cors'
+import type { PrismaClient } from '@prisma/client'
+import { database } from './database.js'
+import { registerAuthRoutes } from './auth/routes.js'
 
-export function createApp(registerRoutes?: (application: Express) => void): Express {
+export function createApp(registerRoutes?: (application: Express) => void, authDatabase: PrismaClient = database): Express {
   const application = express()
   application.use(cors({
     origin: (origin, callback) => callback(null, !origin || origin === (process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173')),
@@ -11,6 +14,7 @@ export function createApp(registerRoutes?: (application: Express) => void): Expr
   application.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' })
   })
+  registerAuthRoutes(application, authDatabase)
   registerRoutes?.(application)
 
   application.use((_request, response) => {

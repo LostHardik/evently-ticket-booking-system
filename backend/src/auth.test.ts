@@ -17,7 +17,7 @@ if (!developmentUrl || !testUrl
 
 const database = new PrismaClient({ datasources: { db: { url: testUrl } } })
 const userIds: string[] = []
-const application = createApp()
+const application = createApp(undefined, database)
 const email = () => `${randomUUID()}@example.test`
 
 beforeAll(async () => {
@@ -60,7 +60,7 @@ describe('POST /api/auth/register', () => {
     [{ name: 'Test', email: 'a@example.test', password: 'short' }, 'short password'],
     [{ name: 'Test', email: 'a@example.test', password: '😀'.repeat(19) }, 'password over 72 bytes'],
     [{ name: 'Test', email: 'a@example.test', password: 'password123', role: 'ADMIN' }, 'public admin role'],
-  ])('rejects %s (%s)', async (body) => {
+  ])('rejects %s (%s)', async (body, _reason) => {
     const response = await request(application).post('/api/auth/register').send(body)
     expect(response.status).toBe(400)
   })
