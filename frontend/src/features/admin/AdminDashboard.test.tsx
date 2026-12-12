@@ -59,7 +59,7 @@ describe('administrator event dashboard', () => {
     renderAdmin('/admin', { adminEventState: { status: 'ready', events: [], complete: true } })
     expect(screen.getByText('Total events').parentElement).toHaveTextContent('0')
     expect(screen.getByText('No events have been created yet.')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /create event/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /create event/i })).toHaveAttribute('href', '/admin/events/new')
   })
 
   it('distinguishes service-unavailable and loading states without invented counts', () => {
@@ -84,7 +84,8 @@ describe('administrator event dashboard', () => {
     renderAdmin('/admin/events')
     expect(screen.getByRole('table', { name: /events/i })).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(5)
-    for (const action of ['Create event', 'Edit event', 'Delete event', 'Add seats']) {
+    expect(screen.getByRole('link', { name: 'Create event' })).toHaveAttribute('href', '/admin/events/new')
+    for (const action of ['Edit event', 'Delete event', 'Add seats']) {
       expect(screen.queryByRole('button', { name: action })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: action })).not.toBeInTheDocument()
     }

@@ -1,6 +1,7 @@
 import AdminLayout from './AdminLayout'
 import AdminEventTable from './AdminEventTable'
 import type { AdminEventState } from './admin.types'
+import { Link } from 'react-router-dom'
 
 interface AdminPageProps {
   title: 'Dashboard' | 'Manage Events'
@@ -8,16 +9,18 @@ interface AdminPageProps {
   eventState: AdminEventState
   now?: Date
   preview?: boolean
+  feedback?: string
 }
 
-export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false }: AdminPageProps) {
+export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback }: AdminPageProps) {
   const events = eventState.status === 'ready' ? eventState.events : []
   const complete = eventState.status === 'ready' && eventState.complete
   const upcoming = complete ? events.filter(event => new Date(event.dateTime).getTime() > now.getTime()) : []
   const counts = complete ? [events.length, upcoming.length, upcoming.filter(event => event.availableSeats <= 0).length] : null
 
   return <AdminLayout title={title} adminDisplayName={adminDisplayName} preview={preview}>
-    <h1>{title}</h1>
+    <div className="admin-page-heading"><h1>{title}</h1>{!preview && <Link className="admin-primary-link" to="/admin/events/new">Create event</Link>}</div>
+    {feedback && <p role="status" className="admin-success">{feedback}</p>}
     {title === 'Dashboard' && <>
       <div className="admin-summary">
         {(['Total events', 'Upcoming events', 'Sold-out upcoming events'] as const).map((label, index) => <div className="admin-summary-card" key={label}><span>{label}</span><strong>{counts ? counts[index] : '—'}</strong></div>)}

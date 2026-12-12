@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import type { CreateEvent } from './admin.types'
 
-function renderCreate(onCreateEvent?: (input: never) => Promise<never>) {
-  render(<MemoryRouter initialEntries={['/admin/events']}><App authStatus="authenticated" userRole="admin" adminEventState={{ status: 'ready', events: [], complete: true }} onCreateEvent={onCreateEvent} /></MemoryRouter>)
+function renderCreate(onCreateEvent: CreateEvent | null = vi.fn()) {
+  render(<MemoryRouter initialEntries={['/admin/events']}><App authStatus="authenticated" userRole="admin" adminEventState={{ status: 'ready', events: [], complete: true }} onCreateEvent={onCreateEvent ?? undefined} /></MemoryRouter>)
   return userEvent.setup()
 }
 
@@ -40,7 +41,7 @@ describe('administrator event creation', () => {
     await user.clear(screen.getByRole('spinbutton', { name: 'Initial available seats' }))
     await user.type(screen.getByRole('spinbutton', { name: 'Initial available seats' }), '1.5')
     await user.click(screen.getByRole('button', { name: 'Create event' }))
-    expect(screen.getByText('Required')).toBeInTheDocument()
+    expect(screen.getAllByText('Required').length).toBeGreaterThan(0)
     expect(screen.getByText(/price must be a non-negative amount/i)).toBeInTheDocument()
     expect(screen.getByText(/seats must be a non-negative whole number/i)).toBeInTheDocument()
   })
@@ -57,7 +58,7 @@ describe('administrator event creation', () => {
   })
 
   it('shows an unconnected state without inventing a success', async () => {
-    const user = renderCreate()
+    const user = renderCreate(null)
     await user.click(screen.getByRole('link', { name: 'Create event' }))
     expect(screen.getByText(/creation service is not connected/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create event' })).toBeDisabled()

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
@@ -6,7 +7,9 @@ import EventDetailsPage from './features/events/EventDetailsPage'
 import MyBookingsPage from './features/bookings/MyBookingsPage'
 import AdminAccess from './features/admin/AdminAccess'
 import AdminPage from './features/admin/AdminPage'
-import type { AdminEventState } from './features/admin/admin.types'
+import EventFormPage from './features/admin/EventFormPage'
+import type { AdminEventState, CreateEvent } from './features/admin/admin.types'
+import type { Event } from './features/events/event.types'
 import type { EventState } from './features/events/EventDiscovery'
 import type { AuthStatus, BookingHistoryState, CancelBooking, SubmitBooking } from './features/bookings/booking.types'
 import type { UserRole } from './features/auth/auth.types'
@@ -22,9 +25,18 @@ interface AppProps {
   userRole?: UserRole
   adminDisplayName?: string
   adminEventState?: AdminEventState
+  onCreateEvent?: CreateEvent
 }
 
-export default function App({ eventState, authStatus, onBook, bookingState, onCancel, now, getNow, userRole, adminDisplayName, adminEventState }: AppProps) {
+export default function App({ eventState, authStatus, onBook, bookingState, onCancel, now, getNow, userRole, adminDisplayName, adminEventState, onCreateEvent }: AppProps) {
+  const [changedEvents, setChangedEvents] = useState<Event[] | null>(null)
+  const [adminFeedback, setAdminFeedback] = useState('')
+  const currentAdminState: AdminEventState = adminEventState?.status === 'ready' && changedEvents
+    ? { ...adminEventState, events: changedEvents } : adminEventState ?? { status: 'not-connected' }
+  function created(event: Event) {
+    if (currentAdminState.status === 'ready') setChangedEvents([...currentAdminState.events, event])
+    setAdminFeedback('Event created successfully.')
+  }
   return <Routes>
     <Route path="/" element={<HomePage eventState={eventState} />} />
     <Route path="/events/:eventId" element={<EventDetailsPage eventState={eventState ?? { status: 'not-connected' }} authStatus={authStatus} onBook={onBook} />} />
@@ -33,7 +45,8 @@ export default function App({ eventState, authStatus, onBook, bookingState, onCa
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/admin-preview" element={<AdminPage title="Dashboard" eventState={{ status: 'not-connected' }} preview />} />
     <Route path="/admin-preview/events" element={<AdminPage title="Manage Events" eventState={{ status: 'not-connected' }} preview />} />
-    <Route path="/admin" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName} eventState={adminEventState ?? { status: 'not-connected' }} now={now} /></AdminAccess>} />
-    <Route path="/admin/events" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName} eventState={adminEventState ?? { status: 'not-connected' }} now={now} /></AdminAccess>} />
+    <Route path="/admin" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName} eventState={currentAdminState} now={now} feedback={adminFeedback} /></AdminAccess>} />
+    <Route path="/admin/events" element={<AdminAccess authStatus={authStatus} userRole={userRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName} eventState={currentAdminState} now={now} feedback={adminFeedback} /></AdminAccess>} />
+    <Route path="/admin/events/new" element={<AdminAccess authStatus={authStatus} userRole={userRole}><EventFormPage onCreateEvent={onCreateEvent} onCreated={created} /></AdminAccess>} />
   </Routes>
 }
