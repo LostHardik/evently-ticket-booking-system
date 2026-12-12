@@ -43,13 +43,26 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
   const auth = useOptionalAuth()!
   const currentAuthStatus = authStatus ?? (auth.session ? 'authenticated' : 'signed-out')
   const currentRole = userRole ?? (auth.session?.user.role === 'ADMIN' ? 'admin' : 'customer')
+  const [liveAdminState, setLiveAdminState] = useState<AdminEventState>({ status: 'loading' })
+  const [adminReload, setAdminReload] = useState(0)
+  const request = auth.request
+  useEffect(() => {
+    if (adminEventState || currentRole !== 'admin' || !auth.session) return
+    const controller = new AbortController()
+    setLiveAdminState({ status: 'loading' })
+    request<{ events: Event[] }>('/api/admin/events', { signal: controller.signal })
+      .then(result => setLiveAdminState({ status: 'ready', events: result.events, complete: true }))
+      .catch(error => { if (error?.name !== 'AbortError') setLiveAdminState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load events.', onRetry: () => setAdminReload(value => value + 1) }) })
+    return () => controller.abort()
+  }, [adminEventState, currentRole, auth.session?.token, request, adminReload])
+  const effectiveAdminState = adminEventState ?? liveAdminState
   const [localAdminEvents, setLocalAdminEvents] = useState<{ source?: AdminEventState, events: Event[] } | null>(null)
   const [adminFeedback, setAdminFeedback] = useState('')
-  const currentAdminState: AdminEventState = adminEventState?.status === 'ready' && localAdminEvents?.source === adminEventState
-    ? { ...adminEventState, events: localAdminEvents.events } : adminEventState ?? { status: 'not-connected' }
+  const currentAdminState: AdminEventState = effectiveAdminState.status === 'ready' && localAdminEvents?.source === effectiveAdminState
+    ? { ...effectiveAdminState, events: localAdminEvents.events } : effectiveAdminState
   function updateAdminEvents(change: (events: readonly Event[]) => Event[], message: string) {
     if (currentAdminState.status === 'ready') {
-      setLocalAdminEvents({ source: adminEventState, events: change(currentAdminState.events) })
+      setLocalAdminEvents({ source: effectiveAdminState, events: change(currentAdminState.events) })
     }
     setAdminFeedback(message)
   }
@@ -65,16 +78,40 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
   function seatsAdded(event: Event) {
     updateAdminEvents(events => events.map(item => item.id === event.id ? event : item), 'Seats added successfully.')
   }
+  function refreshAdmin() {
+    if (!adminEventState) setAdminReload(value => value + 1)
+  }
+  async function mutateEvent(path: string, method: 'POST' | 'PUT', body: unknown) {
+    try {
+      const result = await request<{ event: Event }>(path, { method, body })
+      refreshAdmin()
+      return { ok: true as const, event: result.event }
+    } catch (error) {
+      return { ok: false as const, reason: error instanceof ApiError ? error.code : 'REQUEST_FAILED', message: error instanceof ApiError ? error.message : 'Could not save event.' }
+    }
+  }
+  const createEvent: CreateEvent | undefined = onCreateEvent ?? (adminEventState ? undefined : input => mutateEvent('/api/events', 'POST', input))
+  const updateEvent: UpdateEvent | undefined = onUpdateEvent ?? (adminEventState ? undefined : (id, input) => mutateEvent(`/api/events/${encodeURIComponent(id)}`, 'PUT', input))
+  const addSeats: AddSeats | undefined = onAddSeats ?? (adminEventState ? undefined : (id, input) => mutateEvent(`/api/events/${encodeURIComponent(id)}/add-seats`, 'POST', input))
+  const deleteEvent: DeleteEvent | undefined = onDeleteEvent ?? (adminEventState ? undefined : async id => {
+    try {
+      await request<void>(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      refreshAdmin()
+      return { ok: true, eventId: id }
+    } catch (error) {
+      return { ok: false, reason: error instanceof ApiError ? error.code : 'REQUEST_FAILED', message: error instanceof ApiError ? error.message : 'Could not delete event.' }
+    }
+  })
   return <Routes>
     <Route path="/" element={<HomePage eventState={eventState} />} />
     <Route path="/events/:eventId" element={eventState ? <EventDetailsPage eventState={eventState} authStatus={currentAuthStatus} onBook={onBook} /> : <LiveEventDetails authStatus={currentAuthStatus} onBook={onBook} />} />
     <Route path="/my-bookings" element={bookingState ? <MyBookingsPage authStatus={currentAuthStatus} bookingState={bookingState} onCancel={onCancel} now={now} getNow={getNow} /> : <LiveBookings authStatus={currentAuthStatus} now={now} getNow={getNow} />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
-    <Route path="/admin" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={onDeleteEvent} onDeleted={deleted} onAddSeats={onAddSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
-    <Route path="/admin/events" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={onDeleteEvent} onDeleted={deleted} onAddSeats={onAddSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
-    <Route path="/admin/events/new" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EventFormPage onCreateEvent={onCreateEvent} onSaved={created} /></AdminAccess>} />
-    <Route path="/admin/events/:eventId/edit" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EditEventRoute eventState={currentAdminState} onUpdateEvent={onUpdateEvent} onSaved={updated} /></AdminAccess>} />
+    <Route path="/admin" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName ?? auth.session?.user.name} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={deleteEvent} onDeleted={deleted} onAddSeats={addSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
+    <Route path="/admin/events" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName ?? auth.session?.user.name} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={deleteEvent} onDeleted={deleted} onAddSeats={addSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
+    <Route path="/admin/events/new" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EventFormPage onCreateEvent={createEvent} onSaved={created} /></AdminAccess>} />
+    <Route path="/admin/events/:eventId/edit" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EditEventRoute eventState={currentAdminState} onUpdateEvent={updateEvent} onSaved={updated} /></AdminAccess>} />
   </Routes>
 }
 

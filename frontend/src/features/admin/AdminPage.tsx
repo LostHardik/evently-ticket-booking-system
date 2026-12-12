@@ -13,7 +13,6 @@ interface AdminPageProps {
   adminDisplayName?: string
   eventState: AdminEventState
   now?: Date
-  preview?: boolean
   feedback?: string
   onDeleteEvent?: DeleteEvent
   onDeleted?: (eventId: string) => void
@@ -21,7 +20,7 @@ interface AdminPageProps {
   onSeatsAdded?: (event: Event) => void
 }
 
-export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), preview = false, feedback, onDeleteEvent, onDeleted, onAddSeats, onSeatsAdded }: AdminPageProps) {
+export default function AdminPage({ title, adminDisplayName, eventState, now = new Date(), feedback, onDeleteEvent, onDeleted, onAddSeats, onSeatsAdded }: AdminPageProps) {
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null)
   const [deletePending, setDeletePending] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -52,8 +51,8 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
   const upcoming = complete ? events.filter(event => new Date(event.dateTime).getTime() > now.getTime()) : []
   const counts = complete ? [events.length, upcoming.length, upcoming.filter(event => event.availableSeats <= 0).length] : null
 
-  return <AdminLayout title={title} adminDisplayName={adminDisplayName} preview={preview}>
-    <div className="admin-page-heading"><h1>{title}</h1>{!preview && <Link ref={createLink} className="admin-primary-link" to="/admin/events/new">Create event</Link>}</div>
+  return <AdminLayout title={title} adminDisplayName={adminDisplayName}>
+    <div className="admin-page-heading"><h1>{title}</h1><Link ref={createLink} className="admin-primary-link" to="/admin/events/new">Create event</Link></div>
     {feedback && <p role="status" className="admin-success">{feedback}</p>}
     {title === 'Dashboard' && <>
       <div className="admin-summary">
@@ -65,8 +64,8 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
     {eventState.status === 'loading' && <div className="admin-data-message" role="status">Loading events…</div>}
     {eventState.status === 'error' && <div className="admin-data-message"><p role="alert">{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
     {eventState.status === 'ready' && events.length === 0 && <div className="admin-data-message"><p>No events have been created yet.</p></div>}
-    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management={!preview} onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} onAddSeats={(event, trigger) => { seatTrigger.current = trigger; setSeatTarget(event) }} /></section>}
-    {deleteTarget && !preview && <DeleteEventDialog event={deleteTarget} pending={deletePending} error={deleteError} serviceAvailable={Boolean(onDeleteEvent)} onClose={() => closeDelete()} onConfirm={confirmDelete} />}
-    {seatTarget && !preview && <AddSeatsDialog event={seatTarget} onAddSeats={onAddSeats} onAdded={event => onSeatsAdded?.(event)} onClose={closeSeats} />}
+    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} onAddSeats={(event, trigger) => { seatTrigger.current = trigger; setSeatTarget(event) }} /></section>}
+    {deleteTarget && <DeleteEventDialog event={deleteTarget} pending={deletePending} error={deleteError} serviceAvailable={Boolean(onDeleteEvent)} onClose={() => closeDelete()} onConfirm={confirmDelete} />}
+    {seatTarget && <AddSeatsDialog event={seatTarget} onAddSeats={onAddSeats} onAdded={event => onSeatsAdded?.(event)} onClose={closeSeats} />}
   </AdminLayout>
 }
