@@ -31,9 +31,9 @@ describe('personal booking history', () => {
     expect(screen.queryByText('Evening Concert')).not.toBeInTheDocument()
   })
 
-  it('explains when authentication is unavailable', () => {
+  it('asks a signed-out visitor to sign in', () => {
     renderBookings()
-    expect(screen.getByText(/authentication is not connected yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/sign in to view your bookings/i)).toBeInTheDocument()
   })
 
   it('explains when the booking history service is not connected', () => {

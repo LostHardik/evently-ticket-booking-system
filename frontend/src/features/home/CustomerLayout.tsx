@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useOptionalAuth } from '../auth/AuthContext'
 
 interface CustomerLayoutProps {
   children: ReactNode
@@ -9,6 +10,7 @@ interface CustomerLayoutProps {
 
 export default function CustomerLayout({ children, search, onSearchChange }: CustomerLayoutProps) {
   const { pathname } = useLocation()
+  const auth = useOptionalAuth()
   return <div className="customer-page">
     <header className="customer-header">
       <div className="customer-container header-inner">
@@ -20,8 +22,8 @@ export default function CustomerLayout({ children, search, onSearchChange }: Cus
           {!onSearchChange && <span id="search-home-only">Search is available on the homepage.</span>}
         </div>
         <div className="header-actions">
-          <Link className="header-admin" to="/admin-preview">Admin</Link>
-          <Link className="header-sign-in" to="/login">Sign in</Link>
+          {auth?.session?.user.role === 'ADMIN' && <Link className="header-admin" to="/admin">Admin</Link>}
+          {auth?.session ? <><span>{auth.session.user.name}</span><button type="button" onClick={auth.logout}>Log out</button></> : <Link className="header-sign-in" to="/login">Sign in</Link>}
         </div>
       </div>
     </header>

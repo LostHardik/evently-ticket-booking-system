@@ -28,16 +28,10 @@ describe('customer homepage', () => {
     expect(screen.getByRole('heading', { name: /sign in to evently/i })).toBeInTheDocument()
   })
 
-  it('shows an Admin action beside Sign in and opens the read-only preview', async () => {
-    const user = renderAt()
-    const admin = screen.getByRole('link', { name: 'Admin' })
-    const signIn = screen.getByRole('link', { name: 'Sign in' })
-    expect(admin.parentElement).toBe(signIn.parentElement)
-    expect(admin).toHaveAttribute('href', '/admin-preview')
-    await user.click(admin)
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
-    expect(screen.getByText(/preview only/i)).toBeInTheDocument()
-    expect(screen.getByText(/administrator event service is not connected yet/i)).toBeInTheDocument()
+  it('hides administrator navigation for a signed-out visitor', () => {
+    renderAt()
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('labels the active event search', () => {
