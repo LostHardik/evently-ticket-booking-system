@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import HomePage from '../home/HomePage'
 import type { Event } from './event.types'
@@ -17,6 +17,16 @@ function renderHome(eventState: Parameters<typeof HomePage>[0]['eventState'] = {
 }
 
 describe('event discovery on the homepage', () => {
+  it('opens event details from an available card booking action', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><Routes>
+      <Route path="/" element={<HomePage eventState={{ status: 'ready', events }} />} />
+      <Route path="/events/:eventId" element={<p>Event details route</p>} />
+    </Routes></MemoryRouter>)
+    await user.click(within(screen.getByRole('article', { name: 'Jazz Night' })).getByRole('button', { name: /book tickets/i }))
+    expect(screen.getByText('Event details route')).toBeInTheDocument()
+  })
+
   it('uses the header search to filter supplied events by name', async () => {
     const user = renderHome()
     await user.type(screen.getByRole('searchbox', { name: /search events/i }), '  JAZZ  ')

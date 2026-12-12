@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Route, Routes, useParams } from 'react-router-dom'
 import LoginPage from './features/auth/LoginPage'
 import RegisterPage from './features/auth/RegisterPage'
 import HomePage from './features/home/HomePage'
@@ -15,6 +15,7 @@ import type { EventState } from './features/events/EventDiscovery'
 import type { AuthStatus, BookingHistoryState, CancelBooking, SubmitBooking } from './features/bookings/booking.types'
 import type { UserRole } from './features/auth/auth.types'
 import { AuthProvider, useOptionalAuth } from './features/auth/AuthContext'
+import { ApiError } from './api'
 
 interface AppProps {
   eventState?: EventState
@@ -66,7 +67,7 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
   }
   return <Routes>
     <Route path="/" element={<HomePage eventState={eventState} />} />
-    <Route path="/events/:eventId" element={<EventDetailsPage eventState={eventState ?? { status: 'not-connected' }} authStatus={currentAuthStatus} onBook={onBook} />} />
+    <Route path="/events/:eventId" element={eventState ? <EventDetailsPage eventState={eventState} authStatus={currentAuthStatus} onBook={onBook} /> : <LiveEventDetails authStatus={currentAuthStatus} onBook={onBook} />} />
     <Route path="/my-bookings" element={<MyBookingsPage authStatus={currentAuthStatus} bookingState={bookingState ?? { status: 'not-connected' }} onCancel={onCancel} now={now} getNow={getNow} />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
@@ -75,4 +76,22 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
     <Route path="/admin/events/new" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EventFormPage onCreateEvent={onCreateEvent} onSaved={created} /></AdminAccess>} />
     <Route path="/admin/events/:eventId/edit" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EditEventRoute eventState={currentAdminState} onUpdateEvent={onUpdateEvent} onSaved={updated} /></AdminAccess>} />
   </Routes>
+}
+
+function LiveEventDetails({ authStatus, onBook }: { authStatus: AuthStatus, onBook?: SubmitBooking }) {
+  const { eventId } = useParams()
+  const auth = useOptionalAuth()!
+  const [state, setState] = useState<EventState>({ status: 'loading' })
+  const [reload, setReload] = useState(0)
+  const request = auth.request
+  useEffect(() => {
+    if (!eventId || !auth.session) return
+    const controller = new AbortController()
+    setState({ status: 'loading' })
+    request<{ event: Event }>(`/api/events/${encodeURIComponent(eventId)}`, { signal: controller.signal })
+      .then(result => setState({ status: 'ready', events: [result.event] }))
+      .catch(error => { if (error?.name !== 'AbortError') setState({ status: 'error', message: error instanceof ApiError ? error.message : 'Could not load event.', onRetry: () => setReload(value => value + 1) }) })
+    return () => controller.abort()
+  }, [eventId, auth.session?.token, request, reload])
+  return <EventDetailsPage eventState={auth.session ? state : { status: 'error', message: 'Sign in to view event details.' }} authStatus={authStatus} onBook={onBook} />
 }

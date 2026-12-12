@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import EventGrid from './EventGrid'
 import FilterPanel from './FilterPanel'
 import { emptyFilters, getCategories, getEventResults, type EventFilters } from './eventFilters'
@@ -14,13 +15,16 @@ interface EventDiscoveryProps {
   eventState: EventState
   filters: EventFilters
   onFiltersChange: (filters: EventFilters) => void
+  serverFiltered?: boolean
+  availableCategories?: string[]
 }
 
-export default function EventDiscovery({ eventState, filters, onFiltersChange }: EventDiscoveryProps) {
+export default function EventDiscovery({ eventState, filters, onFiltersChange, serverFiltered = false, availableCategories }: EventDiscoveryProps) {
+  const navigate = useNavigate()
   const [filtersExpanded, setFiltersExpanded] = useState(false)
   const events = eventState.status === 'ready' ? eventState.events : []
-  const categories = getCategories(events)
-  const results = getEventResults(events, filters)
+  const categories = availableCategories ?? getCategories(events)
+  const results = serverFiltered ? { events, errors: getEventResults([], filters).errors } : getEventResults(events, filters)
 
   return <section className="upcoming-section customer-container" id="upcoming-events" aria-labelledby="upcoming-heading">
     <div className="discovery-heading">
@@ -38,9 +42,11 @@ export default function EventDiscovery({ eventState, filters, onFiltersChange }:
         {eventState.status === 'not-connected' && <div className="discovery-message"><h3>Events are coming soon</h3><p>The event service is not connected yet. Event listings will appear here once it is available.</p></div>}
         {eventState.status === 'loading' && <p className="discovery-message" role="status">Loading events…</p>}
         {eventState.status === 'error' && <div className="discovery-message" role="alert"><p>{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
-        {eventState.status === 'ready' && events.length === 0 && <EventGrid events={[]} />}
+        {eventState.status === 'ready' && events.length === 0 && (serverFiltered && Object.values(filters).some(Boolean)
+          ? <div className="discovery-message"><h3>No matching events</h3><button type="button" onClick={() => onFiltersChange(emptyFilters)}>Clear filters</button></div>
+          : <EventGrid events={[]} />)}
         {eventState.status === 'ready' && events.length > 0 && results.events.length === 0 && <div className="discovery-message"><h3>No matching events</h3><p>Try changing your search or filters.</p><button type="button" onClick={() => onFiltersChange(emptyFilters)}>Clear filters</button></div>}
-        {eventState.status === 'ready' && results.events.length > 0 && <><p className="result-count">{results.events.length} {results.events.length === 1 ? 'event' : 'events'} found</p><EventGrid events={results.events} /></>}
+        {eventState.status === 'ready' && results.events.length > 0 && <><p className="result-count">{results.events.length} {results.events.length === 1 ? 'event' : 'events'} found</p><EventGrid events={results.events} onBook={event => navigate(`/events/${encodeURIComponent(event.id)}`)} /></>}
       </div>
     </div>
   </section>

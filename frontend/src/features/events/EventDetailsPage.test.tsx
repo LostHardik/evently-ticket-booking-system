@@ -45,7 +45,7 @@ describe('event details and navigation', () => {
   })
 
   it('distinguishes not-connected and loading states from not found', () => {
-    const first = render(<MemoryRouter initialEntries={['/events/event-17']}><App /></MemoryRouter>)
+    const first = render(<MemoryRouter initialEntries={['/events/event-17']}><App eventState={{ status: 'not-connected' }} /></MemoryRouter>)
     expect(screen.getByText(/event details are unavailable until the event service is connected/i)).toBeInTheDocument()
     expect(screen.queryByText(/event not found/i)).not.toBeInTheDocument()
     first.unmount()

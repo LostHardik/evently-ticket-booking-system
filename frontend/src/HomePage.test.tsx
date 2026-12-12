@@ -49,10 +49,10 @@ describe('customer homepage', () => {
     expect(document.getElementById('upcoming-events')).toBeInTheDocument()
   })
 
-  it('shows an upcoming events heading and an honest not-connected state', () => {
+  it('shows an upcoming events heading and requests sign-in', () => {
     renderAt()
     expect(screen.getByRole('heading', { name: /upcoming events/i })).toBeInTheDocument()
-    expect(screen.getByText(/event service is not connected yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/sign in to explore events/i)).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
