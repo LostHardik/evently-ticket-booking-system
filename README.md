@@ -42,7 +42,7 @@ An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime
 
 ## Booking interface
 
-Event details resolve from a supplied event collection, including when `/events/:eventId` is opened directly. The booking panel accepts an explicit authentication status and an optional asynchronous booking callback. Its request contains only `{ eventId, tickets }`, matching the assessment's ticket-count field; the future API uses the event ID in the route and sends `{ tickets }` in the request body. A successful callback must supply a confirmed booking ID, event name, ticket count, total price, and status before the interface displays confirmation. The displayed total is an estimate calculated in integer paise; the backend must validate inventory, authentication, and the authoritative price.
+Event details resolve from a supplied event collection, including when `/events/:eventId` is opened directly. The booking panel accepts an explicit authentication status and an optional asynchronous booking callback. Its request contains only `{ eventId, tickets }`, matching the assessment's ticket-count field; the future API uses the event ID in the route and sends `{ tickets }` in the request body. A successful callback must supply a confirmed booking ID, event name, ticket count, total price, and status before the interface displays confirmation. The displayed total is an estimate calculated in integer paise; the backend must validate inventory, authentication, and the authoritative price. The sign-in link carries a generated internal `returnTo` path for future authentication integration; login does not yet complete authentication or consume that path.
 
 
 ## My AI Usage

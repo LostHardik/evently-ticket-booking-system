@@ -34,6 +34,7 @@ function BookingPanelContent({ event, now = new Date(), getNow, authStatus = 'un
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null)
   const availableSeats = serverSeats?.eventSeats === event.availableSeats ? serverSeats.value : event.availableSeats
   const currentEvent = { ...event, availableSeats }
+  const loginDestination = `/login?returnTo=${encodeURIComponent(`/events/${encodeURIComponent(event.id)}`)}`
   const selected = Number(quantity)
   const validQuantity = quantity.trim() !== '' && Number.isInteger(selected) && selected >= 1 && selected <= availableSeats
   const availability = getAvailability(currentEvent, now)
@@ -99,7 +100,7 @@ function BookingPanelContent({ event, now = new Date(), getNow, authStatus = 'un
     <button className="confirm-booking" type="button" disabled={!availability.bookable || !validQuantity || authStatus !== 'authenticated' || !onSubmit || pending || !!blockedReason} onClick={confirmBooking}>Confirm booking</button>
     {pending && <p className="booking-service-note" role="status">Booking in progress…</p>}
     {error && <p className="quantity-error" role="alert">{error}</p>}
-    {(authStatus === 'signed-out' || blockedReason === 'AUTH_REQUIRED') && <p className="booking-service-note"><Link to="/login">Sign in to book</Link></p>}
+    {(authStatus === 'signed-out' || blockedReason === 'AUTH_REQUIRED') && <p className="booking-service-note"><Link to={loginDestination}>Sign in to book</Link></p>}
     {authStatus === 'unavailable' && <p className="booking-service-note">Authentication is not connected yet.</p>}
     {!onSubmit && <p className="booking-service-note">Booking service is not connected yet.</p>}
   </section>
