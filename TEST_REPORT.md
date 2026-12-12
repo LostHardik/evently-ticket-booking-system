@@ -1,6 +1,6 @@
 # Frontend and backend test report
 
-Verified locally on 12 December 2026.
+Latest suite verification: 13 December 2026. Earlier foundation checks are retained from their original runs.
 
 | Check | Result |
 | --- | --- |
@@ -8,15 +8,15 @@ Verified locally on 12 December 2026.
 | Frontend ESLint (`npm run lint --workspace frontend`) | Passed |
 | Frontend TypeScript (`npx tsc -b --pretty false`) | Passed |
 | Frontend production build (`npm run build --workspace frontend`) | Passed |
-| Backend Vitest, Supertest and PostgreSQL (`npm run test -w backend`) | 7 files passed, 124 tests passed, 0 failed |
-| Backend coverage (`npm run test:coverage -w backend`) | 124 tests passed; all backend files: 84.05% statements and lines, 91.77% branches, 90.47% functions; event routes: 94.32% statements and lines, 94.03% branches; server startup and the interactive administrator CLI are not unit-tested |
+| Backend Vitest, Supertest and PostgreSQL (`npm run test -w backend`) | 8 files passed, 139 tests passed, 0 failed |
+| Backend coverage (`npm run test:coverage -w backend`) | 139 tests passed; all backend files: 85.5% statements and lines, 91.18% branches, 91.3% functions; booking routes: 93.67% statements and lines, 86.66% branches; server startup and the interactive administrator CLI are not unit-tested |
 | Backend TypeScript build (`npm run build -w backend`) | Passed |
 | Backend typecheck (`npm run typecheck -w backend`) | Passed |
 | Backend ESLint (`npm run lint -w backend`) | Passed |
 | Built API HTTP smoke check (`GET http://localhost:5000/api/health`) | HTTP 200, JSON `{ "status": "ok" }` |
 | Prisma validation and client generation | Passed with Prisma 6.19.0 |
 | PostgreSQL migrations | Both committed migrations applied to `evently` and `evently_test`; subsequent deploys reported no pending migrations |
-| Database isolation and cleanup | B4–B6 tests used only `evently_test` and cleaned their own fixtures. Leftover B4 fixtures from an early failed cleanup were removed from the isolated test database; the development database was not modified. Backend test files run sequentially so shared database fixtures cannot overlap. |
+| Database isolation and cleanup | B4–B7 tests used only `evently_test` and cleaned their own fixtures. Leftover B4 fixtures from an early failed cleanup were removed from the isolated test database; the development database was not modified. Backend test files run sequentially so shared database fixtures cannot overlap. |
 | Local administrator command | Refused noninteractive input; an interactive invalid-input run prompted for name/email, hid password input, and created no account. No real administrator was created. |
 | Dependency audit (`npm audit --omit=dev`) | Reported 4 high-severity transitive advisories through the pinned Prisma 6 tooling; no auth-package advisory appeared in that report |
 | Desktop and mobile screenshots | Not captured: the browser access host and native computer-use pipe were unavailable |
@@ -34,3 +34,5 @@ For B4, creation RED had 15 expected failures (404); GREEN passed 69 backend tes
 For B5, the upcoming listing RED run had 2 expected 404 failures; GREEN passed all 80 backend tests. Search/filter RED had 18 expected failures with 2 existing listing tests passing. The first search implementation left 3 assertions failing because the earlier listing test fixtures remained in the same test file; the test setup now clears those fixtures before search cases. A subsequent empty optional date test failed once and passed after empty values were treated as absent. The final full backend run and coverage run passed all 100 tests. Backend typecheck, lint, and production build passed. Frontend tests passed all 160 tests across 20 files, and frontend lint and build passed. No frontend code was changed for B5.
 
 For B6, a review of the assessment's "Events (Protected)" heading led to a separate authorization correction: one new RED test failed because unauthenticated listing returned 200, then GREEN passed all 101 backend tests after requiring JWTs on listing and search. Successful-booking RED had 2 expected 404 failures; GREEN passed 103 backend tests. Invalid-booking RED had 15 failures with the 2 successful-booking cases passing; GREEN passed 118 after validation and conflict handling. The first transaction/concurrency tests passed without a code change. A lock-wait expiry test initially passed because a Supertest request had not actually started; after starting the request while the row was locked, it failed with 201 instead of 409. The fix rechecks event time after the conditional update and rolls back if it has started. The final booking file passed all 23 tests on five repeated runs. A test-only PostgreSQL trigger forced a booking insert failure and verified that seat inventory remained unchanged and no booking row appeared. Competing requests through separate Prisma clients confirmed exactly one winner for the last seat, while sufficient inventory allowed both bookings. The final full backend test and coverage runs passed 124 tests. Backend typecheck, lint, and build passed; frontend tests passed all 160 tests across 20 files, and frontend lint and build passed.
+
+For B7, booking-history RED had 2 expected 404 failures; GREEN passed 126 backend tests. Cancellation RED had 7 expected failures with the 2 history tests passing; GREEN passed 133 backend tests. Six additional transaction and concurrency tests passed against the existing cancellation implementation, so no corrective production commit was made. Two simultaneous cancellations through independent Prisma clients yielded one success and one rejection, with seats restored once. Concurrent cancellation of distinct bookings and concurrent booking with cancellation preserved inventory. An event start moved to the past, or reached while the request waited on a row lock, prevented cancellation. A test-only PostgreSQL trigger forced seat restoration to fail and verified that the booking remained confirmed with unchanged seats. The 15-test B7 file passed on five repeated runs. The final backend suite and coverage run passed all 139 tests; backend typecheck, lint, and build passed. The frontend suite passed all 160 tests across 20 files, and frontend lint and build passed.
