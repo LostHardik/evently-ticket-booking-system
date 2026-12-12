@@ -1,0 +1,32 @@
+import { Link, useParams } from 'react-router-dom'
+import CustomerLayout from '../home/CustomerLayout'
+import type { EventState } from './EventDiscovery'
+import { formatEventDate, formatPrice, getAvailability } from './eventPresentation'
+
+export default function EventDetailsPage({ eventState }: { eventState: EventState }) {
+  const { eventId } = useParams()
+  const event = eventState.status === 'ready' ? eventState.events.find((item) => item.id === eventId) : undefined
+
+  return <CustomerLayout>
+    <section className="event-details-page customer-container" aria-label="Event details">
+      <Link className="back-to-events" to="/">← Back to events</Link>
+      {eventState.status === 'not-connected' && <div className="details-message"><h1>Event details unavailable</h1><p>Event details are unavailable until the event service is connected.</p></div>}
+      {eventState.status === 'loading' && <p className="details-message" role="status">Loading event details…</p>}
+      {eventState.status === 'error' && <div className="details-message" role="alert"><h1>Unable to load event</h1><p>{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
+      {eventState.status === 'ready' && !event && <div className="details-message"><h1>Event not found</h1><p>This event is not in the available event collection.</p></div>}
+      {event && <div className="event-details-layout">
+        <div className="event-information">
+          <div className="event-information-top"><span className="event-category">{event.category}</span><span className="event-status">{getAvailability(event).status}</span></div>
+          <h1>{event.name}</h1>
+          <dl className="event-details">
+            <div><dt>Event code</dt><dd>{event.eventCode}</dd></div>
+            <div><dt>Venue</dt><dd>{event.venue}</dd></div>
+            <div><dt>Date and time</dt><dd>{formatEventDate(event.dateTime)}</dd></div>
+            <div><dt>Ticket price</dt><dd>{formatPrice(event.ticketPrice)}</dd></div>
+            <div><dt>Seats</dt><dd>{event.availableSeats} seats available</dd></div>
+          </dl>
+        </div>
+      </div>}
+    </section>
+  </CustomerLayout>
+}

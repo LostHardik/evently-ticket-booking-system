@@ -1,5 +1,7 @@
+import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import EventCard from './EventCard'
 import EventGrid from './EventGrid'
@@ -12,9 +14,13 @@ const event: Event = {
   ticketPrice: 250, availableSeats: 12,
 }
 
+function renderWithRouter(element: ReactElement) {
+  return render(element, { wrapper: MemoryRouter })
+}
+
 describe('EventCard', () => {
   it('shows the supplied event details, date, price and seats', () => {
-    render(<EventCard event={event} now={now} onBook={() => {}} />)
+    renderWithRouter(<EventCard event={event} now={now} onBook={() => {}} />)
     const card = screen.getByRole('article', { name: /evening concert/i })
     expect(card).toHaveTextContent('Music')
     expect(card).toHaveTextContent('Riverside Hall')
@@ -27,25 +33,25 @@ describe('EventCard', () => {
 
   it('invokes the booking callback with the supplied event when eligible', async () => {
     const onBook = vi.fn()
-    render(<EventCard event={event} now={now} onBook={onBook} />)
+    renderWithRouter(<EventCard event={event} now={now} onBook={onBook} />)
     await userEvent.setup().click(screen.getByRole('button', { name: /book tickets/i }))
     expect(onBook).toHaveBeenCalledExactlyOnceWith(event)
   })
 
   it('marks zero-seat events sold out and disables booking', () => {
-    render(<EventCard event={{ ...event, availableSeats: 0 }} now={now} onBook={() => {}} />)
+    renderWithRouter(<EventCard event={{ ...event, availableSeats: 0 }} now={now} onBook={() => {}} />)
     expect(screen.getByText('Sold out')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
   })
 
   it.each(['2026-05-31T18:30:00Z', '2026-06-01T12:00:00Z'])('disables booking when the event starts at %s', (dateTime) => {
-    render(<EventCard event={{ ...event, dateTime }} now={now} onBook={() => {}} />)
+    renderWithRouter(<EventCard event={{ ...event, dateTime }} now={now} onBook={() => {}} />)
     expect(screen.getByText('Event started')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
   })
 
   it('keeps booking unavailable when no callback is connected', () => {
-    render(<EventCard event={event} now={now} />)
+    renderWithRouter(<EventCard event={event} now={now} />)
     expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
     expect(screen.getByText(/booking is not available yet/i)).toBeInTheDocument()
   })
@@ -53,13 +59,13 @@ describe('EventCard', () => {
 
 describe('EventGrid', () => {
   it('renders one card per supplied event', () => {
-    render(<EventGrid events={[event, { ...event, id: 'event-2', name: 'Art Workshop' }]} now={now} />)
+    renderWithRouter(<EventGrid events={[event, { ...event, id: 'event-2', name: 'Art Workshop' }]} now={now} />)
     expect(screen.getAllByRole('article')).toHaveLength(2)
     expect(screen.getByRole('article', { name: /art workshop/i })).toBeInTheDocument()
   })
 
   it('shows an empty message when the supplied collection has no events', () => {
-    render(<EventGrid events={[]} now={now} />)
+    renderWithRouter(<EventGrid events={[]} now={now} />)
     expect(screen.getByText(/no upcoming events/i)).toBeInTheDocument()
   })
 })

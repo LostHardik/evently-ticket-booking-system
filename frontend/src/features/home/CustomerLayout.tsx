@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 
 interface CustomerLayoutProps {
   children: ReactNode
-  search: string
-  onSearchChange: (value: string) => void
+  search?: string
+  onSearchChange?: (value: string) => void
 }
 
 export default function CustomerLayout({ children, search, onSearchChange }: CustomerLayoutProps) {
@@ -15,7 +15,8 @@ export default function CustomerLayout({ children, search, onSearchChange }: Cus
           <span className="wordmark-mark" aria-hidden="true">e</span> Evently<span className="wordmark-dot">.</span>
         </Link>
         <div className="header-search">
-          <input type="search" aria-label="Search events" placeholder="Search events" value={search} onChange={(event) => onSearchChange(event.target.value)} />
+          <input type="search" aria-label="Search events" aria-describedby={onSearchChange ? undefined : 'search-home-only'} placeholder="Search events" value={search ?? ''} onChange={(event) => onSearchChange?.(event.target.value)} disabled={!onSearchChange} />
+          {!onSearchChange && <span id="search-home-only">Search is available on the homepage.</span>}
         </div>
         <Link className="header-sign-in" to="/login">Sign in</Link>
       </div>
