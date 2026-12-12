@@ -28,11 +28,10 @@ describe('customer homepage', () => {
     expect(screen.getByRole('heading', { name: /sign in to evently/i })).toBeInTheDocument()
   })
 
-  it('labels search and clearly marks it unavailable', () => {
+  it('labels the active event search', () => {
     renderAt()
     const search = screen.getByRole('searchbox', { name: /search events/i })
-    expect(search).toBeDisabled()
-    expect(search).toHaveAccessibleDescription(/search is coming soon/i)
+    expect(search).toBeEnabled()
   })
 
   it('offers Explore Events navigation and a hero action targeting the upcoming section', () => {
@@ -44,10 +43,10 @@ describe('customer homepage', () => {
     expect(document.getElementById('upcoming-events')).toBeInTheDocument()
   })
 
-  it('shows an upcoming events heading and an honest empty state', () => {
+  it('shows an upcoming events heading and an honest not-connected state', () => {
     renderAt()
     expect(screen.getByRole('heading', { name: /upcoming events/i })).toBeInTheDocument()
-    expect(screen.getByText(/no upcoming events are available/i)).toBeInTheDocument()
+    expect(screen.getByText(/event service is not connected yet/i)).toBeInTheDocument()
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
   })
 
