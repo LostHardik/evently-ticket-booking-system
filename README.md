@@ -4,7 +4,7 @@ Event ticket booking system for the Incubyte assessment. The project uses a Reac
 
 ## Current status
 
-Phase F1 includes responsive login and registration pages at `/login` and `/register`. Both forms validate input and expose typed submission callbacks for later backend integration. Valid submissions currently explain that the authentication service is not connected; they do not create accounts or sessions. The Express API currently has a health endpoint only.
+Phases F1 and F2 include a responsive customer homepage at `/` and login and registration pages at `/login` and `/register`. The homepage has a header, section navigation, introduction, and a truthful upcoming events empty state. Search is visibly unavailable until the event discovery phase. Both forms validate input and expose typed submission callbacks for later backend integration. Valid submissions currently explain that the authentication service is not connected; they do not create accounts or sessions. The Express API currently has a health endpoint only.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173/login or http://localhost:5173/register. The root route redirects to login.
+Open http://localhost:5173 for the homepage. Login and registration are at http://localhost:5173/login and http://localhost:5173/register.
 
 To verify the frontend:
 
@@ -34,16 +34,17 @@ npm run dev:api
 
 The API health endpoint is http://localhost:4000/api/health. PostgreSQL configuration is documented in `backend/.env.example`; the database integration is not implemented yet.
 
-The root `npm test` script also invokes backend tests. Backend test setup is outside Phase F1, so use the frontend test command above for this phase.
+The root `npm test` script also invokes backend tests. Backend test setup is outside the frontend phases, so use the frontend test command above for these phases.
 
 
 ## My AI Usage
 
-I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. The RED and GREEN stages were run and committed separately. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
+I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. The RED and GREEN stages were run and committed separately. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
 Every AI-assisted commit for this work includes the required co-author trailer. Complete original conversation exports are still needed in `prompts/` before assessment submission. I cannot export the complete original chat history from this environment, so the project owner must add the exact exports or complete copies without summarizing them.
 
 ## Assessment progress
 
 - Phase F1 login and registration pages: implemented; backend integration pending.
+- Phase F2 homepage, header and navigation: implemented; event listings and search pending.
 - PostgreSQL-backed API, token authentication, admin authorization, automated tests, screenshots, and test report: pending.
