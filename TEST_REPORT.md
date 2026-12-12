@@ -17,7 +17,7 @@ Verified locally on 12 December 2026.
 | Prisma validation and client generation | Passed with Prisma 6.19.0 |
 | PostgreSQL migrations | Both committed migrations applied to `evently` and `evently_test`; subsequent deploys reported no pending migrations |
 | Database isolation and cleanup | Both databases have `User`, `Event`, and `Booking`; all three tables held 0 records in each database after B3 tests |
-| Local administrator command | Refused noninteractive input without creating an account; interactive hidden-password flow was not exercised with a real administrator |
+| Local administrator command | Refused noninteractive input; an interactive invalid-input run prompted for name/email, hid password input, and created no account. No real administrator was created. |
 | Dependency audit (`npm audit --omit=dev`) | Reported 4 high-severity transitive advisories through the pinned Prisma 6 tooling; no auth-package advisory appeared in that report |
 | Desktop and mobile screenshots | Not captured: the browser access host and native computer-use pipe were unavailable |
 
