@@ -4,7 +4,7 @@ Event ticket booking system for the Incubyte assessment. The project uses a Reac
 
 ## Current status
 
-Phases F1–F7 include a responsive customer homepage at `/`, event details at `/events/:eventId`, personal booking history at `/my-bookings`, login and registration pages at `/login` and `/register`, and guarded administrator management pages. Customer and administrator views work with supplied collections and callbacks. The frontend services are not yet connected. The Express API now implements all eleven mandatory assessment endpoints, including administrator seat additions. Frontend integration remains for a later phase. See [FRONTEND_AUDIT.md](FRONTEND_AUDIT.md) for feature and backend contract status.
+The React SPA and Express API are connected for registration, login, event discovery, booking, cancellation, and administrator event management. PostgreSQL stores all accounts, events, and bookings. All eleven mandatory assessment endpoints are implemented. Two small authenticated read endpoints support direct event details and a complete administrator dashboard. Browser verification remains unavailable because the browser access host could not open the local app.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 for the homepage. My Bookings is at http://localhost:5173/my-bookings. Login and registration are at http://localhost:5173/login and http://localhost:5173/register. The homepage Admin button opens `/admin-preview`, a read-only layout preview with no administrator identity or event data. Administrator routes are `/admin` and `/admin/events`; until authentication is connected, they show the authentication-unavailable state. Their authorized views are verified with test-only props.
+Open http://localhost:5173. Register at `/register`, sign in at `/login`, then explore upcoming events. The backend requires a JWT for event reads, so sign in before browsing events. Bookings are at `/my-bookings`. An administrator provisioned with the secure command sees an Admin link and can manage events at `/admin/events`.
 
 To verify the frontend:
 
@@ -78,11 +78,11 @@ Set `JWT_SECRET` in the ignored `backend/.env` to a random secret of at least 32
 
 To create your own administrator locally, first configure and migrate the development database, then run `npm run admin:create -w backend` in an interactive terminal. Enter the name and email at the prompts; password input is hidden. The command validates the same credential rules, rejects duplicate emails without promoting existing users, and never creates a default account. It does not accept a password as a command-line argument. Automated tests use only `evently_test` and create temporary accounts that they remove afterward.
 
-The frontend login and registration pages are **not yet connected** to these endpoints. There is no refresh token, password reset, email verification, or OAuth. Phase B4 adds administrator event mutations; Phase B5 adds event reads, now protected under the assessment's "Events (Protected)" section; Phase B6 adds ticket booking.
+The frontend uses these endpoints. There is no refresh token, password reset, email verification, or OAuth.
 
 ## Administrator event APIs (Phase B4)
 
-All three routes require `Authorization: Bearer TOKEN` for a current `ADMIN` user. A missing or invalid token returns 401; a signed-in `USER` returns 403. The frontend still uses supplied callbacks and does not call these APIs.
+All three routes require `Authorization: Bearer TOKEN` for a current `ADMIN` user. A missing or invalid token returns 401; a signed-in `USER` returns 403. The frontend calls these routes through its authenticated API client.
 
 `POST /api/events` accepts `eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`, and `availableSeats`. For example:
 
@@ -112,7 +112,7 @@ Implementation references: [bcrypt.js password limits](https://github.com/dcodeI
 
 ## Event discovery contract
 
-An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime`, `ticketPrice`, and `availableSeats`. `ticketPrice` is a number of Indian rupees (INR), including optional paise; the API preserves this representation. Event dates and times display in UTC. Date filters use inclusive UTC calendar dates. The frontend accepts supplied collections, loading and error states, and an optional retry callback. When event data is supplied, an available card's Book tickets button opens its details page. Until the frontend is connected to the event API, the homepage remains in the not-connected state and booking confirmation is unavailable.
+An event has an ID, unique event code, name, venue, category, ISO 8601 `dateTime`, `ticketPrice`, and `availableSeats`. `ticketPrice` is a number of Indian rupees (INR), including optional paise; the API preserves this representation. Event dates and times display in UTC. Date filters use inclusive UTC calendar dates. An available card's Book tickets button opens its details page. A direct details URL loads through the authenticated `GET /api/events/:id` route.
 
 ## Transactional ticket booking (Phase B6)
 
@@ -126,7 +126,7 @@ The API reads the event and conditionally decreases seats inside one PostgreSQL 
 
 The implementation uses [Prisma 6 interactive transactions](https://www.prisma.io/docs/orm/v6/prisma-client/queries/transactions) and recognizes its documented [P2034 write-conflict error](https://www.prisma.io/docs/orm/v6/reference/error-reference).
 
-Run `npm test -w backend -- --run src/events/booking.test.ts` for PostgreSQL booking integration tests. They use only the separate `TEST_DATABASE_URL` and clean up their fixtures. The frontend booking callback is still unconnected.
+Run `npm test -w backend -- --run src/events/booking.test.ts` for PostgreSQL booking integration tests. They use only the separate `TEST_DATABASE_URL` and clean up their fixtures.
 
 ## My Bookings and cancellation APIs (Phase B7)
 
@@ -138,7 +138,7 @@ Missing or invalid authentication returns 401. A missing booking returns 404 `BO
 
 Cancellation reads the booking, then locks its event row in a Prisma transaction. With that row held, it rechecks the event time, changes the booking only when its status is still `CONFIRMED`, and adds the stored ticket quantity back to seats. Booking and cancellation both lock the event before changing a booking, so simultaneous operations follow the same order. The conditional status change makes one request win when two try to cancel the same booking; the loser cannot add seats again. If seat restoration fails, the status change rolls back. The event-time recheck also rejects a cancellation that waited on a row lock until the event started.
 
-Run `npm test -w backend -- --run src/bookings/bookings.test.ts` for PostgreSQL history, ownership, cancellation, rollback, and concurrency tests. These use the separate `TEST_DATABASE_URL` and clean up their fixtures. The frontend callbacks are still unconnected.
+Run `npm test -w backend -- --run src/bookings/bookings.test.ts` for PostgreSQL history, ownership, cancellation, rollback, and concurrency tests. These use the separate `TEST_DATABASE_URL` and clean up their fixtures.
 
 ## Administrator seat additions and inventory audit (Phase B8)
 
@@ -175,7 +175,7 @@ Event details resolve from a supplied event collection, including when `/events/
 
 `/my-bookings` accepts an explicit authentication status and a `BookingHistoryState` (`not-connected`, `loading`, `error`, or `available`). The available state must contain only records belonging to the authenticated customer; the backend enforces this. A history record extends the F4 confirmation with event ID, venue, optional category, event start, unit price at booking, creation time, and confirmed or cancelled status. The card displays the stored `totalPrice` rather than recalculating it from the current event price. Records display newest first without mutating the supplied collection.
 
-All, Upcoming, Past events, and Cancelled are presentation filters. A confirmed event is past at its exact start time. Cancellation is offered only for a confirmed future booking when an asynchronous `onCancel` callback is supplied. The callback receives `{ bookingId }` and returns either `{ ok: true, booking }` with the authoritative cancelled record or `{ ok: false, reason }`. The UI updates only after a matching cancelled record is returned. Supported failure reasons are `AUTH_REQUIRED`, `BOOKING_NOT_FOUND`, `NOT_PERMITTED`, `ALREADY_CANCELLED`, `EVENT_STARTED`, and `REQUEST_FAILED`. The backend authenticates the customer, verifies ownership and eligibility, and atomically cancels the record and restores reserved seats. The frontend callback and authentication provider are not connected yet. The sign-in link carries the fixed internal `/my-bookings` return destination for future integration.
+All, Upcoming, Past events, and Cancelled are presentation filters. A confirmed event is past at its exact start time. Cancellation is offered only for a confirmed future booking. The UI updates only after the backend returns the cancelled record. The backend verifies ownership and eligibility and atomically restores reserved seats. A signed-out visitor can sign in and return to `/my-bookings`.
 
 ## Administrator interface
 
@@ -183,13 +183,29 @@ All, Upcoming, Past events, and Cancelled are presentation filters. A confirmed 
 
 The `AdminEventState` interface accepts `not-connected`, `loading`, `error`, or `ready` with a supplied event collection and `complete` flag. Both admin routes reuse one semantic event table. Event statuses are derived from event start time and available seats. Dashboard totals display only for a complete collection; unavailable or partial data displays an em dash. The future backend needs a separate protected endpoint for a complete administrator event listing because the current event endpoint lists only upcoming events.
 
-Phase F7 adds guarded creation at `/admin/events/new`, editing at `/admin/events/:eventId/edit`, and delete and add-seats dialogs from the event table. Create and edit share one validated form. Entered event date and time use UTC and become ISO 8601. Ticket prices use INR values with at most two decimal places. Creation accepts zero seats; seat additions require a positive integer. Updates never submit `availableSeats`; inventory increases use the dedicated add-seats callback. Successful mutations update the displayed collection only from returned service data. With no callback, each operation explains that its service is unconnected. The public read-only preview has no mutation actions.
+Phase F7 adds guarded creation at `/admin/events/new`, editing at `/admin/events/:eventId/edit`, and delete and add-seats dialogs from the event table. Create and edit share one validated form. Entered event date and time use UTC and become ISO 8601. Ticket prices use INR values with at most two decimal places. Creation accepts zero seats; seat additions require a positive integer. Updates never submit `availableSeats`; inventory increases use the dedicated add-seats route. Successful mutations update the displayed collection only from returned server data.
+
+## Full-stack frontend integration (Phase B9)
+
+Copy `frontend/.env.example` to the ignored `frontend/.env.local` and set `VITE_API_BASE_URL` to the API origin (normally `http://localhost:5000`). Only the public API URL belongs in Vite configuration. Keep `DATABASE_URL`, `TEST_DATABASE_URL`, and `JWT_SECRET` exclusively in ignored `backend/.env`. The API's `FRONTEND_ORIGIN` defaults to `http://localhost:5173`. Use `npm run db:migrate:deploy -w backend` for development and `npm run db:migrate:test -w backend` for the separate test database.
+
+In separate terminals from the repository root, run `npm run dev:api` and `npm run dev`. Register a customer, sign in, and choose an upcoming event. Search and filters call PostgreSQL-backed queries. An available event opens a direct details route; choose a ticket quantity and confirm to create the booking. View and cancel eligible bookings at `/my-bookings`. Provision an administrator with `npm run admin:create -w backend`, sign in as that administrator, and use `/admin` and `/admin/events` to create, edit, delete, or add seats.
+
+The frontend keeps the access token only in React memory. Reloading the page signs the user out; a refreshed protected event URL offers a sign-in link that returns to the same internal route. Login accepts only safe internal return paths. The token is removed on logout, on its expiry timer, and when a protected request returns 401. This avoids persistent browser token storage but does not replace a production session design. Backend role checks and ownership checks remain authoritative. There is no refresh-token flow.
+
+The frontend calls the eleven mandatory routes: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/events`, `GET /api/events/search`, `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id`, `POST /api/events/:id/book`, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, and `POST /api/bookings/:id/cancel`. Two authenticated reads support the existing UI: `GET /api/events/:id` loads a direct details URL, and administrator-only `GET /api/admin/events` includes past events so dashboard totals are accurate. Event and booking API amounts are INR numbers; PostgreSQL stores integer paise. Dates are UTC ISO strings and search date fields are UTC calendar dates.
+
+Run `npm test`, `npm run test:coverage`, `npm run typecheck`, `npm run lint`, and `npm run build` at the root. The PostgreSQL HTTP workflow test is `npm test -w backend -- --run src/workflow.test.ts`. It requires the separate `_test` database and cleans up its own records. UI tests use controlled test-only Fetch responses; production code contains no mock events or users.
+
+Known limits: the app has no payment processing, email verification, password reset, or refresh tokens. A network failure after submitting a booking can leave the outcome uncertain; check My Bookings before trying again. Browser verification and final application screenshots were blocked by an unavailable browser access host during B9.
 
 ## My AI Usage
 
 I used OpenAI Codex to inspect the assessment, set up the TypeScript workspaces, and build Phase F1's login and registration pages. Codex helped write the behavior tests before each form, implement validation and responsive styling, and review shared code. In Phase F2, Codex wrote and ran homepage and navigation behavior tests before implementing the customer layout, homepage, styling, and route changes. In Phase F3, Codex checked the assessment contract, wrote and ran tests for event cards, availability, filtering, and discovery states, then implemented those features through three RED/GREEN cycles. In Phase F4, Codex wrote and ran tests for event details, ticket quantities, and booking result states before implementing each stage. In Phase F5, Codex wrote and ran RED tests for booking history, filters and eligibility, and cancellation confirmation and submission, then implemented and verified each GREEN stage. In Phase F6, Codex wrote and ran RED tests for administrator access, layout, event table, statistics, and data states before implementing each GREEN stage. Codex also reviewed the assessment's administrator requirements and updated the interface contract documentation. In Phase F7, Codex read the assessment, wrote and ran separate RED tests for creating, editing, deleting, and adding seats, implemented each GREEN stage with local commits, added validation and access tests, and audited frontend and backend contracts. In Phase B1, Codex reviewed the existing starter, wrote and ran failing Supertest tests before implementing the health route and request handling, simplified dependencies, and verified the built API over HTTP. I have not added a personal reflection on the AI-assisted workflow; the project owner should write that in their own words before submission.
 
 In Phase B2, Codex checked PostgreSQL connectivity and Prisma compatibility, wrote and ran model tests before creating the schema, then wrote and ran integrity tests before adding SQL CHECK constraints. Codex prepared the two databases, applied committed migrations, and documented the setup. In Phase B3, Codex wrote and ran failing PostgreSQL-backed tests for registration, login, protected routes, and local administrator creation before implementing each feature. Codex added bcrypt password hashing, signed JWTs, role checks against the database, and the administrator command. In Phase B4, Codex wrote and ran PostgreSQL-backed RED tests for event creation, update, and deletion before implementing each API, then checked data persistence, authorization, booking price snapshots, and restrictive deletion. In Phase B5, Codex wrote and ran RED tests for event listing and search before implementing the Prisma queries, validated UTC date and paise filters, and checked the existing frontend query names. In Phase B6, Codex corrected read-route authorization after checking the assessment, wrote and ran RED tests for booking success, rejection, and a lock-wait expiry race, implemented transactional booking, and verified rollback and concurrent PostgreSQL requests. In Phase B7, Codex wrote and ran RED tests for user booking history and owner-only cancellation, implemented the routes, and added passing PostgreSQL concurrency and rollback tests. Codex verified the cancellation test file repeatedly and documented the transaction and ownership rules. In Phase B8, Codex wrote and ran RED tests for administrator seat addition, implemented the guarded increment, then wrote and repeatedly ran passing PostgreSQL concurrency tests across additions, booking, cancellation, and ordinary edits. Codex audited the eleven required endpoints and documented their access rules.
+
+In Phase B9, Codex wrote and ran RED integration tests for the Fetch client, authentication, event reads, booking, history, and administrator dashboard, then connected the frontend to the actual API contracts. Codex added two narrowly scoped read endpoints with PostgreSQL-backed RED tests and a complete isolated HTTP workflow test, checked the assessment, and ran static and build verification. The project owner has not yet provided a personal reflection; they should add their own account of how AI affected their workflow before submission.
 
 Every AI-assisted commit for this work includes the required co-author trailer. Five original saved Codex session files are preserved unchanged in `prompts/`. The current session is still active and cannot yet be captured as a complete record; after it ends, the project owner must export or copy its complete original record, along with any other assessment conversations not already present. Do not replace them with summaries.
 
@@ -201,19 +217,7 @@ The B8 inventory audit test commit also has the required AI trailer with one emp
 
 ## Assessment progress
 
-- Phase F1 login and registration pages: implemented; backend integration pending.
-- Phase F2 homepage, header and navigation: implemented.
-- Phase F3 event discovery interface: implemented for supplied collections; real event API and booking integration pending.
-- Phase F4 event details and booking interface: implemented for supplied event and booking service responses; frontend connection to the authentication and booking APIs pending.
-- Phase F5 personal booking history, filters, and cancellation interface: implemented for supplied records and callback responses; frontend connection to authentication and cancellation APIs pending.
-- Phase F6 administrator dashboard and event listing: implemented for supplied role and event data; real authentication and protected administrator API pending.
-- Phase F7 administrator create, edit, delete and add-seats interface: implemented for supplied callbacks; real authenticated API and database integration pending.
-- Phase B1 minimal Express API, request handling, tests, and run scripts: implemented; business endpoints are deferred to later backend phases.
-- Phase B2 PostgreSQL and Prisma schema, migrations, integrity constraints, and test database: implemented; no data APIs yet.
-- Phase B3 registration, login, token verification, administrator authorization middleware, and local administrator creation: implemented; frontend integration pending.
-- Phase B4 administrator event creation, update, and deletion APIs: implemented; frontend integration pending.
-- Phase B5 upcoming event listing and search APIs: implemented and protected as required by the assessment; frontend integration pending.
-- Phase B6 transactional ticket booking API: implemented; frontend integration pending.
-- Phase B7 personal booking history and owner-only cancellation APIs: implemented; frontend integration pending.
-- Phase B8 administrator seat additions and inventory concurrency audit: implemented and verified.
-- Frontend integration, screenshots, and original AI conversation exports: pending. The test report is in [TEST_REPORT.md](TEST_REPORT.md).
+- Phases F1–F7: customer and administrator interfaces implemented.
+- Phases B1–B8: PostgreSQL, authentication, all eleven mandatory REST endpoints, transactional inventory, and concurrency tests implemented.
+- Phase B9: frontend integrated with the real API; isolated PostgreSQL HTTP workflow verified. Browser verification and final screenshots remain outstanding because the browser access host was unavailable.
+- Original conversation records: five saved Codex sessions are in `prompts/`; the current session and any other missing assessment sessions still need complete original exports after they end. See [TEST_REPORT.md](TEST_REPORT.md).
