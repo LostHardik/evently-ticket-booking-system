@@ -188,25 +188,53 @@ export function registerEventRoutes(application: Express, database: PrismaClient
   })
 
   application.post('/api/events/:id/book', authenticate(database), async (request, response, next) => {
-    const tickets = request.body?.tickets as number
+    const body = request.body as Record<string, unknown> | undefined
+    const tickets = body?.tickets
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1
+      || typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1 || tickets > maxInteger) {
+      response.status(400).json({ error: { code: 'INVALID_TICKETS', message: 'Tickets must be a positive whole number.' } })
+      return
+    }
     try {
       const result = await database.$transaction(async transaction => {
-        const event = await transaction.event.findUniqueOrThrow({ where: { id: request.params.id } })
+        const event = await transaction.event.findUnique({ where: { id: request.params.id } })
+        if (!event) return { kind: 'missing' } as const
+        if (event.dateTime <= new Date()) return { kind: 'started' } as const
+        if (event.availableSeats < tickets) return { kind: 'seats' } as const
+        if (event.ticketPrice > 0 && tickets > Math.floor(maxInteger / event.ticketPrice)) {
+          return { kind: 'overflow' } as const
+        }
         const changed = await transaction.event.updateMany({
           where: { id: event.id, availableSeats: { gte: tickets }, dateTime: { gt: new Date() },
             ticketPrice: event.ticketPrice },
           data: { availableSeats: { decrement: tickets } },
         })
-        if (changed.count !== 1) throw new Error('Event is unavailable')
+        if (changed.count !== 1) return { kind: 'changed' } as const
         const booking = await transaction.booking.create({ data: { userId: request.authenticatedUser!.id,
           eventId: event.id, ticketQuantity: tickets, totalPrice: event.ticketPrice * tickets } })
-        return { booking, eventName: event.name }
+        return { kind: 'booked', booking, eventName: event.name } as const
       })
+      if (result.kind !== 'booked') {
+        const errors = {
+          missing: [404, 'EVENT_NOT_FOUND', 'Event not found.'],
+          started: [409, 'EVENT_STARTED', 'Event has already started.'],
+          seats: [409, 'INSUFFICIENT_SEATS', 'Not enough seats are available.'],
+          overflow: [400, 'PRICE_OVERFLOW', 'Booking total exceeds the supported price range.'],
+          changed: [409, 'BOOKING_CONFLICT', 'Event availability or price changed. Please retry.'],
+        } as const
+        const [status, code, message] = errors[result.kind]
+        response.status(status).json({ error: { code, message } })
+        return
+      }
       response.status(201).json({ booking: { id: result.booking.id, userId: result.booking.userId,
         eventId: result.booking.eventId, eventName: result.eventName, tickets: result.booking.ticketQuantity,
         totalPrice: result.booking.totalPrice / 100, bookedAt: result.booking.bookedAt.toISOString(),
         status: result.booking.status.toLowerCase() } })
     } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        response.status(409).json({ error: { code: 'BOOKING_CONFLICT', message: 'Booking conflicted with another change. Please retry.' } })
+        return
+      }
       next(error)
     }
   })
