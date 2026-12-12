@@ -6,3 +6,51 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  bookings     Booking[]
+}
+
+model Event {
+  id             String    @id @default(cuid())
+  eventCode      String    @unique
+  name           String
+  venue          String
+  category       String
+  dateTime       DateTime  @db.Timestamptz(6)
+  ticketPrice    Int
+  availableSeats Int
+  bookings       Booking[]
+
+  @@index([dateTime])
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  userId         String
+  eventId        String
+  ticketQuantity Int
+  totalPrice     Int
+  bookedAt       DateTime      @default(now()) @db.Timestamptz(6)
+  status         BookingStatus @default(CONFIRMED)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+}
