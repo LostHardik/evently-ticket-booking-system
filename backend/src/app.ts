@@ -8,10 +8,21 @@ import { registerAuthRoutes } from './auth/routes.js'
 import { registerEventRoutes } from './events/routes.js'
 import { registerBookingRoutes } from './bookings/routes.js'
 
+function allowsOrigin(origin: string | undefined): boolean {
+  if (!origin) return true
+  const { NODE_ENV, FRONTEND_ORIGIN, DEV_FRONTEND_PORTS } = process.env
+  if (NODE_ENV === 'production') return origin === FRONTEND_ORIGIN
+  if (origin === (FRONTEND_ORIGIN ?? 'http://localhost:5173')) return true
+  if (NODE_ENV !== 'development' || !DEV_FRONTEND_PORTS) return false
+
+  const local = /^http:\/\/(?:localhost|127\.0\.0\.1):(\d+)$/.exec(origin)
+  return !!local && DEV_FRONTEND_PORTS.split(',').some(port => port.trim() === local[1])
+}
+
 export function createApp(registerRoutes?: (application: Express) => void, authDatabase: PrismaClient = database, demoDatabase?: PrismaClient): Express {
   const application = express()
   application.use(cors({
-    origin: (origin, callback) => callback(null, !origin || origin === (process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173')),
+    origin: (origin, callback) => callback(null, allowsOrigin(origin)),
   }))
   application.use(express.json())
   if (demoDatabase) application.use('/demo', createDemoApp(demoDatabase))
