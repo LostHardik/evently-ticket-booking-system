@@ -71,4 +71,17 @@ describe('administrator access and layout', () => {
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('moves keyboard focus into the open menu and returns it on Escape', async () => {
+    const user = renderAdmin('/admin', { authStatus: 'authenticated', userRole: 'admin' })
+    const toggle = screen.getByRole('button', { name: 'Admin navigation' })
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Manage Events' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveFocus()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
 })

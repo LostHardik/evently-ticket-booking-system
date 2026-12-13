@@ -47,7 +47,13 @@ describe('ticket selection and summary', () => {
     await user.clear(input)
     await user.type(input, quantity)
     expect(screen.getByRole('alert')).toHaveTextContent(/whole number between 1 and 3/i)
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription(/whole number between 1 and 3/i)
     expect(screen.getByRole('button', { name: /confirm booking/i })).toBeDisabled()
+    await user.clear(input)
+    await user.type(input, '2')
+    expect(input).not.toHaveAttribute('aria-invalid', 'true')
+    expect(input).not.toHaveAccessibleDescription()
   })
 
   it('revalidates an existing selection when available seats decrease', async () => {

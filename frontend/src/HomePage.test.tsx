@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -10,6 +10,14 @@ function renderAt(path = '/') {
 }
 
 describe('customer homepage', () => {
+  it('marks only the current customer navigation link as active', async () => {
+    const user = renderAt()
+    const nav = () => within(screen.getByRole('navigation', { name: 'Customer navigation' }))
+    expect(nav().getByRole('link', { current: 'page' })).toHaveTextContent('Explore Events')
+    await user.click(nav().getByRole('link', { name: 'My Bookings' }))
+    expect(nav().getByRole('link', { current: 'page' })).toHaveTextContent('My Bookings')
+  })
+
   it('renders the homepage at the root route with Evently branding', () => {
     renderAt()
     expect(screen.getByRole('heading', { name: /your next experience awaits/i })).toBeInTheDocument()
