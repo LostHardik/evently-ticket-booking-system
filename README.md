@@ -80,7 +80,7 @@ npm run admin:create -w backend
 
 It prompts for a name, email, and hidden password, creates a new `ADMIN`, and refuses to promote an existing customer. There is no default administrator or public admin registration. Sign in with that account to access `/admin` and `/admin/events` for event management.
 
-Registration always creates a customer account. At sign in, the API returns the stored role and the interface shows the Admin link only for an `ADMIN` account. A local administrator has been provisioned for this development checkout; its email and generated password are in ignored `backend/.env.local`. That local file is not part of the repository or fresh installations.
+Registration always creates a customer account. At sign in, the API returns the stored role and the interface shows the Admin link only for an `ADMIN` account. A local administrator has been provisioned for this development checkout; its email and locally configured password are in ignored `backend/.env.local`. That local file is not part of the repository or fresh installations. Replace the local password before using this database beyond development.
 
 The browser holds the access token in React memory, so a page reload signs the user out. Protected links carry a safe internal return path to login. The API checks the signed HS256 JWT, expiry, current database user, administrator role, and booking owner; client route guards only control presentation. Invalid or expired tokens return 401. Public registration always creates `USER` and never returns password hashes.
 
