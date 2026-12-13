@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": ["sin1"],
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "node backend/scripts/build-vercel.mjs",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/handler.mjs": {
+      "includeFiles": "node_modules/.prisma/client/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/handler" },
+    { "source": "/demo/api/:path*", "destination": "/api/handler" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
