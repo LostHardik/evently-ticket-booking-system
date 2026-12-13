@@ -21,7 +21,7 @@ All eleven API routes and the core customer and administrator flows passed. The 
 | README, setup, screenshots, test report | PASS | N and O. Linked local images and test evidence. |
 | My AI Usage, tools, contributions and reflection | PASS | README records owner-confirmed use of ChatGPT, one Claude prompt and Codex, plus the owner's reflection. Claude's precise contribution is still unverified. |
 | AI credit on every assisted commit with prescribed spacing | FAIL | Q. Historical spacing and missing cross-tool attribution remain unresolved. |
-| Every original AI conversation or allowed share link | FAIL | R. Five complete saved files, active session and other tools outstanding. |
+| Every original AI conversation or allowed share link | FAIL | R. Five complete Codex files, one unverified ChatGPT link, active Codex session and Claude conversation outstanding. |
 | Ability to explain AI use in interview | NOT VERIFIED | The owner must speak to their decisions and checks. |
 | Public repository link or Git bundle link | FAIL | No remote, public submission or bundle. Publication requires approval. |
 
@@ -318,7 +318,7 @@ Each filename includes the local start time and the full session ID after the ti
 | 2026-12-12T11:38:20.501Z | `rollout-2026-12-12T17-08-20-01a26a0b-fdcc-7c50-b744-58892d9d94cf.jsonl` | User | Still active |
 | 2026-12-12T11:48:08.506Z | [rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl](prompts/Codex/rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl) | Review | 16 |
 
-The review found example credentials, local paths and Git author information in tracked records. No confirmed live credential was found in the five saved files. Review personal information before publication. [ChatGPT links](prompts/ChatGPT/shared-links.txt) received and saved so far — zero. The Claude conversation is also missing.
+The review found example credentials, local paths and Git author information in tracked records. No confirmed live credential was found in the five saved files. Review personal information before publication. One [ChatGPT share link](prompts/ChatGPT/shared-links.txt) was supplied and saved unchanged. The URL has the expected format. The conversation could not be retrieved for verification of access, completeness or sensitive information. The Claude conversation is also missing.
 
 ## S. Required actions
 

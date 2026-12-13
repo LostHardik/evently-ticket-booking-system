@@ -129,6 +129,6 @@ I used ChatGPT throughout planning and development to help build Evently. I desc
 
 OpenAI Codex implemented React pages, Express routes and PostgreSQL transactions. It wrote and ran tests, debugged integration and concurrency issues, configured Prisma and CI, refactored code, captured application screenshots and prepared the documentation.
 
-The [conversation archive](prompts/) contains five complete [Codex sessions](prompts/Codex/). The active session still needs to be saved after it ends. The [ChatGPT link file](prompts/ChatGPT/shared-links.txt) is empty, and the Claude conversation is outstanding.
+The [conversation archive](prompts/) contains five complete [Codex sessions](prompts/Codex/) and [one ChatGPT share link](prompts/ChatGPT/shared-links.txt). The active Codex session still needs to be saved after it ends. The ChatGPT history needs verification, and the Claude conversation is outstanding.
 
 **My reflection** — I decided how the application should work and described the flow to AI. AI created the implementation, and I verified the result. Working this way helped me learn how to design the architecture and research the project.
