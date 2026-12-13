@@ -1,8 +1,14 @@
 # Evently test report
 
-13 December 2026, Asia/Kolkata. Windows, Node.js 22.17.1, npm 10.9.2, PostgreSQL 17.12, Prisma 6.19.0, Vitest 3.2.7 and Chrome 158.0.8127.108. Baseline `4d2e3f5` ran in the working checkout. Final application and test revision `aa62ad3` ran in a separate local Git clone. Later commits contain documentation, screenshots and transcript storage changes.
+13 December 2026, Asia/Kolkata. Windows, Node.js 22.17.1, npm 10.9.2, PostgreSQL 17.12, Prisma 6.19.0, Vitest 3.2.7 and Chrome 158.0.8127.108. Baseline `4d2e3f5` ran in the working checkout. The coverage audit at `aa62ad3` ran in a separate local Git clone.
 
-## Executed checks
+## Frontend polish verification
+
+Six of 37 focused tests failed at `fe53f3b` before the navigation and form accessibility fixes. All 37 passed at `0654682`. The full frontend run passed **183 tests in 26 files** in 103.74 seconds. Frontend lint, type checking and the production build passed. The coverage figures below predate this UI pass.
+
+Headless Chrome rendered 17 pages and states at each of 375, 768 and 1440 CSS pixels against a disposable PostgreSQL database. At `868e0a6`, the event table and document fit each width. Keyboard checks covered opening the admin menu, navigating its links, restoring focus on Escape and reaching the Add seats confirmation at 375 × 320. The eight screenshot files were refreshed, including a separate 390 × 844 mobile capture.
+
+## Earlier full-stack coverage audit
 
 `npm run test:coverage` runs both complete suites once using V8 coverage. Times below are Vitest durations. All four runs had zero failed and zero skipped tests.
 
