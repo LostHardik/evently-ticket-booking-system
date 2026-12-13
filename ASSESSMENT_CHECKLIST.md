@@ -12,7 +12,7 @@ Audited 13 December 2026 against the four-page original Incubyte assessment. Pha
 | Ticket validation, future event, inventory, price snapshot | PASS | Booking route tests verify bad counts, past/start races, insufficient seats, unchanged inventory on failure, and stored total. |
 | Owner-only cancellation, history, single seat restoration | PASS | Booking history/cancellation tests, including concurrent repeat and rollback. |
 | Admin seat addition and concurrent inventory consistency | PASS | Four PostgreSQL concurrency files passed 61/61 three times; transaction rollback tests passed. |
-| Booking-preserving event deletion | PASS | Restrictive foreign key and HTTP 409 tests for linked bookings, including cancelled history. |
+| Booking-preserving event deletion | PASS | HTTP 204 tests verify booked events disappear from listings while their booking history and eligible cancellation remain available. Unbooked events are physically removed. |
 | React/Tailwind single-page frontend connected to API | PASS | 177 frontend component/integration tests, Fetch client, production build, and source audit. |
 | Frontend loading/empty/success/error states and route guards | PASS | Component and integration suites cover authentication, discovery, details, booking, history, and admin flows; production source has no mock event feed or admin bypass. |
 | Complete browser flow, mobile layout, keyboard accessibility | NOT VERIFIED | Browser host and native UI pipe were unavailable again in B11; manual browser steps in `TEST_REPORT.md`. |

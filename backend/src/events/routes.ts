@@ -102,7 +102,7 @@ function searchWhere(query: Record<string, unknown>, now: Date): Prisma.EventWhe
 }
 
 async function listEvents(database: PrismaClient, where: Prisma.EventWhereInput) {
-  const events = await database.event.findMany({ where, orderBy: [{ dateTime: 'asc' }, { id: 'asc' }] })
+  const events = await database.event.findMany({ where: { ...where, deletedAt: null }, orderBy: [{ dateTime: 'asc' }, { id: 'asc' }] })
   return { events: events.map(publicEvent) }
 }
 
@@ -134,7 +134,7 @@ export function registerEventRoutes(application: Express, database: PrismaClient
 
   application.get('/api/events/:id', authenticate(database), async (request, response, next) => {
     try {
-      const event = await database.event.findUnique({ where: { id: request.params.id } })
+      const event = await database.event.findFirst({ where: { id: request.params.id, deletedAt: null } })
       if (!event) {
         response.status(404).json({ error: { code: 'EVENT_NOT_FOUND', message: 'Event not found.' } })
         return
@@ -168,7 +168,7 @@ export function registerEventRoutes(application: Express, database: PrismaClient
       return
     }
     try {
-      const event = await database.event.update({ where: { id: request.params.id }, data })
+      const event = await database.event.update({ where: { id: request.params.id, deletedAt: null }, data })
       response.json({ event: publicEvent(event) })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -187,12 +187,18 @@ export function registerEventRoutes(application: Express, database: PrismaClient
 
   application.delete('/api/events/:id', authenticate(database), requireAdmin, async (request, response, next) => {
     try {
-      await database.event.delete({ where: { id: request.params.id } })
+      await database.event.delete({ where: { id: request.params.id, deletedAt: null } })
       response.status(204).send()
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2003') {
-          response.status(409).json({ error: { code: 'EVENT_HAS_BOOKINGS', message: 'Event has bookings and cannot be deleted.' } })
+          try {
+            const hidden = await database.event.updateMany({
+              where: { id: request.params.id, deletedAt: null }, data: { deletedAt: new Date() },
+            })
+            if (hidden.count === 1) response.status(204).send()
+            else response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
+          } catch (updateError) { next(updateError) }
           return
         }
         if (error.code === 'P2025') {
@@ -215,14 +221,14 @@ export function registerEventRoutes(application: Express, database: PrismaClient
     try {
       const result = await database.$transaction(async transaction => {
         const event = await transaction.event.findUnique({ where: { id: request.params.id } })
-        if (!event) return { kind: 'missing' } as const
+        if (!event || event.deletedAt) return { kind: 'missing' } as const
         if (event.dateTime <= new Date()) return { kind: 'started' } as const
         if (event.availableSeats < tickets) return { kind: 'seats' } as const
         if (event.ticketPrice > 0 && tickets > Math.floor(maxInteger / event.ticketPrice)) {
           return { kind: 'overflow' } as const
         }
         const changed = await transaction.event.updateMany({
-          where: { id: event.id, availableSeats: { gte: tickets }, dateTime: { gt: new Date() },
+          where: { id: event.id, deletedAt: null, availableSeats: { gte: tickets }, dateTime: { gt: new Date() },
             ticketPrice: event.ticketPrice },
           data: { availableSeats: { decrement: tickets } },
         })
@@ -272,12 +278,12 @@ export function registerEventRoutes(application: Express, database: PrismaClient
     try {
       const result = await database.$transaction(async transaction => {
         const changed = await transaction.event.updateMany({
-          where: { id: request.params.id, dateTime: { gt: new Date() },
+          where: { id: request.params.id, deletedAt: null, dateTime: { gt: new Date() },
             availableSeats: { lte: maxInteger - seats } },
           data: { availableSeats: { increment: seats } },
         })
         const event = await transaction.event.findUnique({ where: { id: request.params.id } })
-        if (!event) return { kind: 'missing' } as const
+        if (!event || event.deletedAt) return { kind: 'missing' } as const
         if (changed.count !== 1) return { kind: event.dateTime <= new Date() ? 'started' : 'limit' } as const
         if (event.dateTime <= new Date()) throw new EventStartedDuringSeatAddition()
         return { kind: 'added', event } as const

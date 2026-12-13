@@ -32,7 +32,7 @@ export default function DeleteEventDialog({ event, pending, error, serviceAvaila
   return <div className="cancel-dialog-backdrop">
     <div ref={dialogRef} className="cancel-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-event-title" aria-describedby="delete-event-description" tabIndex={-1} onKeyDown={onKeyDown}>
       <h2 id="delete-event-title">Delete event?</h2>
-      <p id="delete-event-description">Delete {event.name} ({event.eventCode})? The server will decide whether deletion is allowed when bookings exist.</p>
+      <p id="delete-event-description">Delete {event.name} ({event.eventCode})? Existing bookings remain in customers' history, and eligible bookings can still be cancelled.</p>
       {!serviceAvailable && <p className="admin-form-notice">Event deletion service is not connected yet.</p>}
       {error && <p className="cancel-error" role="alert">{error}</p>}
       <div className="cancel-dialog-actions">

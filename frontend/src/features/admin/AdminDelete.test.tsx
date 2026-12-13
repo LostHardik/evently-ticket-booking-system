@@ -48,11 +48,11 @@ describe('administrator event deletion', () => {
   })
 
   it('preserves the event and shows a service failure with retry available', async () => {
-    const onDeleteEvent = vi.fn().mockResolvedValue({ ok: false, reason: 'HAS_BOOKINGS', message: 'Event has existing bookings.' })
+    const onDeleteEvent = vi.fn().mockResolvedValue({ ok: false, reason: 'REQUEST_FAILED', message: 'Could not delete event.' })
     const user = renderDelete(onDeleteEvent)
     const dialog = await openDialog(user)
     await user.click(within(dialog).getByRole('button', { name: 'Confirm deletion' }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Event has existing bookings.')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not delete event.')
     expect(screen.getByRole('row', { name: /Jazz Night/i })).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Confirm deletion' })).toBeEnabled()
   })

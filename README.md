@@ -1,6 +1,6 @@
 # Evently
 
-Evently is a full-stack event ticket booking system built for the Incubyte Software Craftsperson Apprentice assessment. Customers can find upcoming events, book available seats, view their bookings, and cancel before an event starts. Administrators can create, edit, and delete eligible events and add seats. The application stores accounts, events, and bookings in PostgreSQL.
+Evently is a full-stack event ticket booking system built for the Incubyte Software Craftsperson Apprentice assessment. Customers can find upcoming events, book available seats, view their bookings, and cancel before an event starts. Administrators can create, edit, and delete events and add seats. The application stores accounts, events, and bookings in PostgreSQL.
 
 **Submission status:** local API and component tests pass; browser screenshots, complete AI conversation exports, and the project owner's AI reflection remain outstanding. See the [assessment checklist](ASSESSMENT_CHECKLIST.md) and [measured test report](TEST_REPORT.md).
 
@@ -10,7 +10,7 @@ Evently is a full-stack event ticket booking system built for the Incubyte Softw
 - Backend: Node.js 22, Express 4, TypeScript, Prisma 6, PostgreSQL 17, bcrypt, JWT. Route handlers validate input and use Prisma transactions for inventory changes.
 - Testing: Vitest, Testing Library, Supertest, and isolated PostgreSQL integration tests. `frontend/` and `backend/` are npm workspaces; `backend/prisma/migrations/` contains the committed schema migrations; `prompts/` holds original saved AI session records.
 
-The database has `User` (unique email, `USER` or `ADMIN` role), `Event` (generated ID, unique code, UTC start time, price and available seats), and `Booking` (user and event references, quantity, total price snapshot, booking time, status). Booking foreign keys restrict deletion of linked records, including cancelled bookings. Prices are stored as integer paise and exposed as INR with up to two decimal places. SQL constraints reject negative prices/seats/totals and nonpositive booking quantities.
+The database has `User` (unique email, `USER` or `ADMIN` role), `Event` (generated ID, unique code, UTC start time, price, available seats, and optional deletion time), and `Booking` (user and event references, quantity, total price snapshot, booking time, status). Events with bookings are hidden instead of physically removed, preserving booking history and cancellation. An event code remains reserved after deletion when bookings exist. Prices are stored as integer paise and exposed as INR with up to two decimal places. SQL constraints reject negative prices/seats/totals and nonpositive booking quantities.
 
 ## Prerequisites and setup
 
@@ -96,7 +96,7 @@ Send `Authorization: Bearer TOKEN` on every event and booking route. A missing/i
 | `GET /api/events` | Signed in | 200 upcoming events |
 | `GET /api/events/search` | Signed in | Optional name, venue, category, `fromDate`, `toDate`, `minPrice`, `maxPrice`; 200 upcoming matches |
 | `PUT /api/events/:id` | Admin | All editable event fields; excludes inventory; 200 event |
-| `DELETE /api/events/:id` | Admin | 204 if no bookings; 409 when linked bookings exist |
+| `DELETE /api/events/:id` | Admin | 204; removes unbooked events and hides booked events while preserving booking history |
 | `POST /api/events/:id/book` | Signed in | `{ "tickets": 2 }`; 201 confirmed booking |
 | `POST /api/events/:id/add-seats` | Admin | `{ "seats": 50 }`; 200 updated event |
 | `GET /api/bookings/me` | Signed in | 200 own confirmed and cancelled bookings |
@@ -104,7 +104,7 @@ Send `Authorization: Bearer TOKEN` on every event and booking route. A missing/i
 
 Two additional authenticated reads support the interface: `GET /api/events/:id` for direct details, and admin-only `GET /api/admin/events` for a complete dashboard including past events.
 
-Event codes are unique after uppercase normalization; duplicate creation or update returns 409. A booking requires a future event and enough seats. The booking transaction atomically decreases inventory and stores the current event price times quantity as a historical total; later price edits do not change it. A failed booking leaves inventory unchanged. Cancellation requires the owner, a confirmed booking, and a future event; one transaction marks it cancelled and restores seats exactly once. Seat additions use a guarded increment. Concurrent booking, cancellation, and addition tests check that inventory is not oversold or lost. Deletion is restricted whenever an event has any booking, including cancelled history. Event updates cannot directly change seats. Prices, seats, and totals are bounded by the database integer range.
+Event codes are unique after uppercase normalization; duplicate creation or update returns 409. A booking requires a future event and enough seats. The booking transaction atomically decreases inventory and stores the current event price times quantity as a historical total; later price edits do not change it. A failed booking leaves inventory unchanged. Cancellation requires the owner, a confirmed booking, and a future event; one transaction marks it cancelled and restores seats exactly once. Seat additions use a guarded increment. Concurrent booking, cancellation, and addition tests check that inventory is not oversold or lost. Deleting a booked event hides it from listings, details, editing, new bookings, and seat additions; existing bookings stay in customer history and can still be cancelled before the event starts. Event updates cannot directly change seats. Prices, seats, and totals are bounded by the database integer range.
 
 ## Testing and evidence
 
@@ -116,7 +116,7 @@ npm run lint
 npm run build
 ```
 
-On 13 December 2026, Phase B11 reran 177 frontend and 165 backend tests successfully. Frontend coverage was 94.09% statements/lines, 92.95% branches, and 94.48% functions; backend coverage was 86.06% statements/lines, 90.96% branches, and 91.30% functions. Type checks, lint, builds, and Prisma validation passed. Four concurrency test files passed 61/61 tests on each of three runs in B10; the B11 repeat is recorded in the [test report](TEST_REPORT.md), along with commands, durations, integration and rollback evidence, and limitations.
+On 13 December 2026, the deletion follow-up passed 178 frontend and 165 backend tests, both type checks, lint checks, production builds, and Prisma validation. The most recent coverage measurements remain from B11: frontend 94.09% statements/lines, 92.95% branches, and 94.48% functions; backend 86.06% statements/lines, 90.96% branches, and 91.30% functions. Four concurrency test files passed 61/61 tests on each of three runs in B10; the B11 repeat is recorded in the [test report](TEST_REPORT.md), along with commands, durations, integration and rollback evidence, and limitations.
 
 A later registration-clarity update passed 178 frontend tests, typecheck, lint, and build. Its frontend coverage was 94.09% statements/lines, 92.82% branches, and 94.48% functions. See the [test report](TEST_REPORT.md) for the measured follow-up.
 

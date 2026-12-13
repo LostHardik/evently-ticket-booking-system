@@ -1,5 +1,11 @@
 # Evently final test report
 
+## Booked-event deletion follow-up (13 December 2026)
+
+The administrator deletion change was tested against the isolated `evently_test` PostgreSQL database. The backend first failed the new booked-event cases (2 failures), and the frontend first failed the new confirmation-copy case (1 failure). After implementation, the targeted backend suites passed 26/26 and targeted frontend suite passed 4/4. The full rerun passed 165/165 backend tests and 178/178 frontend tests, with zero failures or skips. Frontend and backend type checks, lint, production builds, and Prisma schema validation passed. The new migration was applied successfully to both `evently_test` and the development `evently` database. A concurrent first attempt at the full backend suite had setup timeouts under simultaneous test/build load; it was stopped and rerun alone, when all 165 tests passed. Coverage was not rerun for this follow-up, so the percentages below remain the earlier B11 measurements.
+
+The new HTTP tests verify that deletion returns 204 for an event with bookings, removes it from public and admin event reads, rejects new booking/editing/seat additions, retains customer booking history, and still permits eligible cancellation. An unbooked event is physically deleted.
+
 ## Phase B11 verification
 
 Executed 13 December 2026 (Asia/Kolkata) against committed revision `2befddd`, before the B11 documentation update. Tests use Vitest, Testing Library, Supertest, Prisma, and isolated PostgreSQL `evently_test`. The most recently measured runtime versions were Node.js `v22.17.1` and PostgreSQL server `17.12` in B10. No production source changed in B11.

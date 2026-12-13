@@ -1,0 +1,1 @@
+ALTER TABLE "Event" ADD COLUMN "deletedAt" TIMESTAMPTZ(6);
