@@ -68,6 +68,36 @@ describe('GET /api/admin/events', () => {
   })
 })
 
+describe('event cover images', () => {
+  const coverImage = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'
+
+  it('persists an admin upload, keeps it on ordinary edits and allows explicit removal', async () => {
+    const body = { ...input(), coverImage }
+    await request(application).post('/api/events').set('Authorization', customer).send(body).expect(403)
+    const created = await request(application).post('/api/events').set('Authorization', admin).send(body).expect(201)
+    const { id } = created.body.event
+    const path = `/api/events/${id}`
+    const changes = updateInput()
+    await request(application).put(path).set('Authorization', admin).send(changes).expect(200)
+    const detail = await request(application).get(path).set('Authorization', customer).expect(200)
+    expect(detail.body.event.coverImage).toBe(coverImage)
+    const list = await request(application).get('/api/events').set('Authorization', customer).expect(200)
+    expect(list.body.events).toContainEqual(expect.objectContaining({ id, coverImage }))
+    await request(application).put(path).set('Authorization', admin).send({ ...changes, coverImage: null }).expect(200)
+    const removed = await request(application).get(path).set('Authorization', customer).expect(200)
+    expect(removed.body.event.coverImage).toBeUndefined()
+    const restored = await request(application).put(path).set('Authorization', admin).send({ ...changes, coverImage }).expect(200)
+    expect(restored.body.event.coverImage).toBe(coverImage)
+  })
+
+  it('rejects remote URLs, disguised files and oversized covers', async () => {
+    for (const invalid of ['https://example.org/pic', 'data:image/webp;base64,SGVsbG8=', coverImage + 'A'.repeat(88000)]) {
+      await request(application).post('/api/events').set('Authorization', admin)
+        .send({ ...input(), coverImage: invalid }).expect(400)
+    }
+  })
+})
+
 describe('POST /api/events', () => {
   it('creates a trimmed event with a server ID, UTC date and integer paise in PostgreSQL', async () => {
     const body = input()

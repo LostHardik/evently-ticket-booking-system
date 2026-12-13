@@ -16,6 +16,12 @@ function renderAt(path: string, eventState: Parameters<typeof App>[0]['eventStat
   return userEvent.setup()
 }
 
+it('shows the same uploaded cover on the event details page', () => {
+  const coverImage = 'data:image/webp;base64,AAAA'
+  renderAt('/events/event-17', { status: 'ready', events: [{ ...event, coverImage }] })
+  expect(screen.getByRole('presentation')).toHaveAttribute('src', coverImage)
+})
+
 it('disables confirmation when a displayed event starts', () => {
   vi.useFakeTimers()
   try {

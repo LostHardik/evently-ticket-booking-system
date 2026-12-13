@@ -22,6 +22,38 @@ function fillForm() {
 }
 
 describe('administrator event creation', () => {
+  it('previews the processed file and saves it with the event', async () => {
+    const create = vi.fn().mockResolvedValue({ ok: true, event: { id: 'uploaded' } })
+    const user = renderCreate(create)
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    fillForm()
+    const coverImage = 'data:image/webp;base64,AAAA'
+    const bitmap = { width: 1600, height: 900, close: vi.fn() }
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap))
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(coverImage)
+    try {
+      await user.upload(screen.getByLabelText(/event image/i), new File(['photo'], 'show.jpg', { type: 'image/jpeg' }))
+      expect(await screen.findByAltText('Event cover preview')).toHaveAttribute('src', coverImage)
+      await user.click(screen.getByRole('button', { name: 'Create event' }))
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ coverImage }))
+      expect(bitmap.close).toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('explains oversized files and lets the admin continue without a cover', async () => {
+    const user = renderCreate()
+    await user.click(screen.getByRole('link', { name: 'Create event' }))
+    const file = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText(/event image/i), file)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/5 MB/)
+    expect(screen.queryByAltText('Event cover preview')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeEnabled()
+  })
+
   it('navigates to a required-field form and rejects empty values', async () => {
     const user = renderCreate()
     await user.click(screen.getByRole('link', { name: 'Create event' }))

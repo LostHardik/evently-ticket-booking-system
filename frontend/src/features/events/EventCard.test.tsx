@@ -20,12 +20,23 @@ function renderWithRouter(element: ReactElement) {
 
 describe('EventCard', () => {
   it.each([['Music', 'concert'], [' theatre ', 'theatre'], ['Unlisted', 'venue']])(
-    'shows a local decorative cover for %s', (category, cover) => {
-      renderWithRouter(<EventCard event={{ ...event, category }} now={now} />)
+    'shows the assigned decorative cover for %s', (category, cover) => {
+      renderWithRouter(<EventCard event={{ ...event, category, coverImage: `/events/${cover}.webp` }} now={now} />)
       const photo = screen.getByRole('presentation')
       expect(photo).toHaveAttribute('src', `/events/${cover}.webp`)
       expect(photo).toHaveAttribute('alt', '')
     })
+  it('uses the uploaded cover even when the category has a matching photo', () => {
+    const coverImage = 'data:image/webp;base64,AAAA'
+    renderWithRouter(<EventCard event={{ ...event, coverImage }} now={now} />)
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', coverImage)
+  })
+
+  it.each(['Sports', 'jjj'])('does not guess a photograph for %s', category => {
+    renderWithRouter(<EventCard event={{ ...event, category }} now={now} />)
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', '/events/placeholder.svg')
+  })
+
   it('disables an open card when the event starts without a page refresh', () => {
     vi.useFakeTimers()
     try {

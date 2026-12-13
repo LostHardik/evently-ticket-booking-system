@@ -6,7 +6,7 @@ import App from '../../App'
 import type { Event } from '../events/event.types'
 import type { UpdateEvent } from './admin.types'
 
-const event: Event = { id: 'event-17', name: 'Jazz Night', eventCode: 'JAZZ-1', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00Z', ticketPrice: 250.5, availableSeats: 12 }
+const event: Event = { id: 'event-17', name: 'Jazz Night', eventCode: 'JAZZ-1', category: 'Music', venue: 'Main Hall', dateTime: '2028-06-02T18:30:00Z', ticketPrice: 250.5, availableSeats: 12, coverImage: '/events/jazz.webp' }
 
 function renderEdit(path = '/admin/events', onUpdateEvent: UpdateEvent | null = vi.fn(), state: 'ready' | 'loading' | 'error' = 'ready') {
   const adminEventState = state === 'ready' ? { status: 'ready' as const, events: [event], complete: true } : state === 'loading' ? { status: 'loading' as const } : { status: 'error' as const, message: 'Cannot load events' }
@@ -15,6 +15,16 @@ function renderEdit(path = '/admin/events', onUpdateEvent: UpdateEvent | null = 
 }
 
 describe('administrator event editing', () => {
+  it('previews an existing cover and sends an explicit removal', async () => {
+    const update = vi.fn().mockResolvedValue({ ok: true, event })
+    const user = renderEdit('/admin/events/event-17/edit', update)
+    expect(screen.getByAltText('Event cover preview')).toHaveAttribute('src', event.coverImage)
+    await user.click(screen.getByRole('button', { name: 'Remove image' }))
+    expect(screen.queryByAltText('Event cover preview')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(update).toHaveBeenCalledWith(event.id, expect.objectContaining({ coverImage: null }))
+  })
+
   it('opens the selected ID and prepopulates fields without inventory editing', async () => {
     const user = renderEdit()
     await user.click(within(screen.getByRole('row', { name: /Jazz Night/i })).getByRole('link', { name: 'Edit event' }))

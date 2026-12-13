@@ -59,6 +59,7 @@ it('loads future samples and exercises real booking, admin and reset flows in is
   const result = await request(app).get('/demo/api/events').set('Authorization', user.auth).expect(200)
   const events = result.body.events as { id: string, availableSeats: number, dateTime: string }[]
   expect(events.length).toBeGreaterThanOrEqual(8)
+  expect(events).toContainEqual(expect.objectContaining({ eventCode: 'CUP', coverImage: '/events/cricket.webp' }))
   expect(events.every(event => Date.parse(event.dateTime) > Date.now())).toBe(true)
   expect(events.some(event => event.availableSeats === 0)).toBe(true)
   expect(events.some(event => event.availableSeats > 0 && event.availableSeats <= 5)).toBe(true)
