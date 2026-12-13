@@ -1,60 +1,322 @@
-# Assessment compliance checklist
+# Evently assessment audit
 
-Audited 13 December 2026 against the four-page original Incubyte assessment. Phase B11 reran the tests against committed revision `2befddd` before its documentation update. `PASS` means there is executed test or inspected repository evidence; `FAIL` means a required deliverable is currently missing; `NOT VERIFIED` means the available evidence cannot establish the result. See [TEST_REPORT.md](TEST_REPORT.md) for measured commands and durations.
+13 December 2026. The four-page ticket booking assessment defines the deliverables. The two-page FAQ and four-page role description provide context on craftsmanship and interviewing. CI and deployment are optional. The assessment sets no numerical coverage threshold.
 
-| Requirement | Status | Evidence or remaining check |
+## A. Executive summary
+
+All eleven API routes and the core customer and administrator flows passed. The [test report](TEST_REPORT.md) contains the measurements and limits. The outstanding submission risks concern AI records, historical attribution and credential review.
+
+## B. Mandatory requirements
+
+| Requirement | Status | Evidence |
 | --- | --- | --- |
-| Required Node.js/TypeScript API and PostgreSQL | PASS | Express routes, Prisma PostgreSQL schema and two committed migrations; 165 PostgreSQL-backed backend tests passed. |
-| Eleven mandatory methods and paths | PASS | Route suites and `backend/src/workflow.test.ts` executed successfully; API table below. |
-| Event/booking JWT protection and backend ADMIN checks | PASS | `authenticate` and `requireAdmin` on routes; role and token cases in auth, event, booking, and workflow tests. |
-| Registration, login, bcrypt hashes, safe responses, secure admin provisioning | PASS | `backend/src/auth` implementation and auth/admin creation tests; live registration rejected `role: ADMIN` with HTTP 400. A local development admin login returned `ADMIN` and accessed the protected admin route. |
-| Unique event identifiers/codes and duplicate rejection | PASS | Prisma unique constraints and HTTP create/update tests. |
-| Ticket validation, future event, inventory, price snapshot | PASS | Booking route tests verify bad counts, past/start races, insufficient seats, unchanged inventory on failure, and stored total. |
-| Owner-only cancellation, history, single seat restoration | PASS | Booking history/cancellation tests, including concurrent repeat and rollback. |
-| Admin seat addition and concurrent inventory consistency | PASS | Four PostgreSQL concurrency files passed 61/61 three times; transaction rollback tests passed. |
-| Booking-preserving event deletion | PASS | HTTP 204 tests verify booked events disappear from listings while their booking history and eligible cancellation remain available. Unbooked events are physically removed. |
-| React/Tailwind single-page frontend connected to API | PASS | 177 frontend component/integration tests, Fetch client, production build, and source audit. |
-| Frontend loading/empty/success/error states and route guards | PASS | Component and integration suites cover authentication, discovery, details, booking, history, and admin flows; production source has no mock event feed or admin bypass. |
-| Complete browser flow, mobile layout, keyboard accessibility | NOT VERIFIED | Browser host and native UI pipe were unavailable again in B11; manual browser steps in `TEST_REPORT.md`. |
-| Actual final application screenshots | FAIL | No screenshots captured. Capture the documented set from a running app before submission. |
-| Environment isolation and ignored secrets | PASS | `.env` files are ignored; database suites require a separate `_test` URL and confirm database name. No actual `.env`, dependencies, build, or coverage directories are tracked. |
-| Input validation, SQL injection resistance, safe errors and CORS | PASS | Route tests cover invalid fields; Prisma parameterizes queries except fixed internal SQL in tests/migrations; Express returns generic 500 without stack trace; CORS was checked with the configured origin in the live HTTP run. |
-| Clean code/static quality | PASS | Frontend and backend TypeScript checks and ESLint passed; package manifests and production source were reviewed for unused imports, fake auth, debug output and unnecessary runtime dependencies. No stable production code was rewritten without a defect. |
-| Historical secret scan | NOT VERIFIED | Full Git patch scan found no tracked actual `.env` or obvious private key/token. Three original prompt exports contain credential-like local PostgreSQL example URLs; whether those credentials were ever live is unverified. The active conversation contains a database credential. Review/redact permitted sensitive content and rotate affected credentials before publication. |
-| Fresh committed-source installation | PASS | A later clone of committed source passed `npm ci --ignore-scripts`, explicit Prisma generation with Windows' trusted CA, migrations on two new disposable databases, full tests, production builds, and startup of both services. The first ordinary install attempt and an incorrectly configured CORS test run are documented in `TEST_REPORT.md`. |
-| Actual frontend/API startup and database restart persistence | PASS | B10 started Vite and the built API against `evently_test`, completed the customer/admin HTTP workflow, restarted the API, and confirmed event and booking history persistence. Fixtures were removed. |
-| Tests, coverage, typecheck, lint, build, Prisma validation | PASS | B11 rerun: 177 frontend and 165 backend tests passed; coverage and all listed static/build commands passed; 61 concurrency tests passed on each of three runs. The later registration update passed 178 frontend tests, coverage, typecheck, lint, and build. Test database was empty afterward. See test report. |
-| README and measured test report | PASS | Root `README.md` documents setup, architecture, API, rules, limitations, and `My AI Usage`; `TEST_REPORT.md` records measured B10 results. |
-| Complete original AI conversations | FAIL | Five original Codex JSONL files in `prompts/` match saved source files byte for byte. The active assessment session cannot yet be exported complete; any separate ChatGPT assessment sessions must also be identified and exported if used. |
-| Project owner's personal AI reflection | PASS | The owner supplied their own reflection during B11; README now includes it without inventing independent review claims. |
-| AI co-author trailers | PASS | All 128 pre-B11 commits contain a co-author trailer. |
-| Exact two-blank-line trailer spacing in history | FAIL | 81 pre-B11 commits do not match the exact spacing; history was not rewritten. Rewriting requires explicit approval. |
-| New repository first committed after assessment receipt | NOT VERIFIED | First commit: `d4a4936`, 12 December 2026 17:56:32 +05:30. Assessment receipt timestamp and repository provenance were not available. |
-| Public repository or Git bundle submission | FAIL | Neither was created or published, per the B10 stop condition. |
+| REST API in a permitted stack, persistent storage | PASS | TypeScript and Express in `backend/src/app.ts`, Prisma with PostgreSQL in `backend/src/database.ts`. Restart test retained inventory and cancelled records. |
+| Register, log in, secure event and booking operations | PASS | Section C, `auth/middleware.ts` and `auth.test.ts` cover role changes, signature, expiry, missing accounts and invalid tokens. |
+| Complete event and booking records, business rules | PASS | Sections C, D and G. Database constraint tests and live inventory assertions. |
+| Responsive HTML5, CSS, Tailwind and React SPA | PASS | `frontend/index.html`, `src/main.tsx`, `src/styles.css`, `vite.config.ts`, Chrome captures and tested flows in E. |
+| Tests first, meaningful cases and frequent descriptive commits | PASS | P shows concrete development sequences and limitations. |
+| Readable code, clean design, documentation | PASS | Focused route modules, explicit transaction guards, feature folders, review in I and checks in M. |
+| Fresh repository after assessment receipt | PASS | Owner confirms fresh start and 10 December receipt. First commit 12 December. See P. |
+| Original work | NOT VERIFIED | Project history is consistent with the kata. Independent proof of every source's authorship is unavailable. |
+| README, setup, screenshots, test report | PASS | N and O. Linked local images and test evidence. |
+| My AI Usage, tools, contributions and reflection | PASS | README records owner-confirmed use of ChatGPT, one Claude prompt and Codex, plus the owner's reflection. Claude's precise contribution is still unverified. |
+| AI credit on every assisted commit with prescribed spacing | FAIL | Q. Historical spacing and missing cross-tool attribution remain unresolved. |
+| Every original AI conversation or allowed share link | FAIL | R. Five complete saved files, active session and other tools outstanding. |
+| Ability to explain AI use in interview | NOT VERIFIED | The owner must speak to their decisions and checks. |
+| Public repository link or Git bundle link | FAIL | No remote, public submission or bundle. Publication requires approval. |
 
-## Mandatory endpoint evidence
+## C. Eleven API contracts
 
-All event and booking routes require a JWT. The customer-facing event reads allow `USER` and `ADMIN`; mutations below marked admin enforce `ADMIN` on the server. The HTTP workflow uses an isolated PostgreSQL database and persists state through a second connection.
+Paths below are relative to `backend/src/`. Auth handlers are in `auth/routes.ts`, event and inventory handlers in `events/routes.ts`, history and cancellation in `bookings/routes.ts`. All event and booking reads and writes require a JWT. The four admin writes use server-side `requireAdmin`. `workflow.test.ts` also exercises the routes together.
 
-| Endpoint | Result | Test evidence |
+| Endpoint | Status | Executed evidence |
 | --- | --- | --- |
-| `POST /api/auth/register` | PASS | Auth suite and HTTP workflow: fields, 201, safe user, role denial, duplicate email. |
-| `POST /api/auth/login` | PASS | Auth suite and workflow: 200 token, bad credentials 401. |
-| `POST /api/events` | PASS | Event suite and workflow: admin 201, customer 403, validation/duplicate 400/409. |
-| `GET /api/events` | PASS | Listing suite and workflow: protected upcoming list. |
-| `GET /api/events/search` | PASS | Listing suite and workflow: name, venue, category, date and price filters. |
-| `PUT /api/events/:id` | PASS | Event suite and workflow: admin edit, duplicate rejection, inventory unchanged. |
-| `DELETE /api/events/:id` | PASS | Event suite and workflow: admin 204, linked booking 409. |
-| `POST /api/events/:id/book` | PASS | Booking suite and workflow: ticket validation, 201 booking, guarded decrement, rollback. |
-| `POST /api/events/:id/add-seats` | PASS | Add-seats suite and workflow: admin increment, validation, concurrency. |
-| `GET /api/bookings/me` | PASS | Booking suite and workflow: authenticated owner history, confirmed/cancelled records. |
-| `POST /api/bookings/:id/cancel` | PASS | Cancellation suite and workflow: owner, before start, status, single restoration. |
+| POST /api/auth/register | PASS | `auth.test.ts` checks name/email/password → 201 USER, normalized email, hashed password, no returned hash, duplicate 409 and role injection 400. |
+| POST /api/auth/login | PASS | `auth.test.ts` checks email/password → 200 user and signed token, wrong credentials 401. |
+| POST /api/events | PASS | `events.test.ts` creates all event fields with server ID, 201. Duplicate 409, missing JWT 401, customer 403. |
+| GET /api/events | PASS | `events/listing.test.ts` returns 200 upcoming array including sold-out events. Excludes exact start, past and deleted records. Missing JWT 401. |
+| GET /api/events/search | PASS | `events/listing.test.ts` verifies name, venue, category, inclusive UTC dates, exact price boundaries, combined filters, empty results, invalid filters 400 and missing JWT 401. |
+| PUT /api/events/:id | PASS | `events.test.ts` updates details with 200, rejects duplicate codes and inventory edits, missing ID 404, unauthorized 401/403. |
+| DELETE /api/events/:id | PASS | `events.test.ts` verifies 204 with and without bookings, deleted ID 404, retained history and eligible cancellation, 401/403. |
+| POST /api/events/:id/book | PASS | `events/booking.test.ts` checks `{ "tickets": 2 }` → 201, stored quantity, total, exact decrement and unchanged inventory on 400/409. |
+| POST /api/events/:id/add-seats | PASS | `events/addSeats.test.ts` checks `{ "seats": 5 }` → 200 updated inventory, invalid quantity 400 and access denial 401/403. |
+| GET /api/bookings/me | PASS | `bookings/bookings.test.ts` verifies 200 newest-first, only own confirmed and cancelled bookings, empty array and 401. |
+| POST /api/bookings/:id/cancel | PASS | Same suite verifies 200 for owner before start, 403 even for another administrator, 404 missing, 409 repeated or started. |
 
-## Submission actions
+Additional GET routes serve direct event links, the complete admin event list and HTTP health. Their consumers are `frontend/src/App.tsx` and local startup checks.
 
-1. Run the application in a browser, follow the manual workflow in `TEST_REPORT.md`, capture real desktop/mobile screenshots, and link only files that exist.
-2. Export the active complete original AI session and any other missing assessment session into `prompts/`. Redact only permitted sensitive data; rotate any credential exposed in a conversation before publication.
-3. Confirm assessment receipt time and repository provenance. Decide whether to request an approved Git history repair for the 81 spacing violations; do not rewrite history without approval.
-4. Re-run checks after any changes, then obtain approval before creating a Git bundle or publishing to GitHub.
+## D. Business rules
 
-The historical content scan flagged credential-like local PostgreSQL URLs in three original exports: `prompts/rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl`, `prompts/rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl`, and `prompts/rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl`. They may be examples; whether any value was live is unverified. No value is reproduced here. The active conversation also contains a database credential, so publication must wait for review and rotation. History was not rewritten.
+**PASS.** `backend/prisma/schema.prisma` and `database.test.ts` cover IDs, unique codes, name, venue, category, UTC time, price and available seats. Each booking references the customer and event and stores quantity, total in paise, time and status. Duplicate event codes fail on both creation and edit. Booking requires a positive integer at or below remaining seats and a strictly future event. Editing the price leaves existing totals unchanged. Only an eligible owner's confirmed booking can transition to cancelled.
+
+Evently-specific choices include uppercase codes, UTC filtering, integer limits, separate changes to inventory, and future-only seat additions. Past events can be administered. Deleting booked events sets `deletedAt` and reserves the code. It does not cancel existing reservations. These policies are documented in the README.
+
+## E. Frontend
+
+Source and matching tests are under `frontend/src/features/` unless stated otherwise.
+
+| Flow | Status | Evidence |
+| --- | --- | --- |
+| Register, login, logout, expiry and route guards | PASS | `auth/AuthContext.tsx`, `auth/AuthIntegration.test.tsx`, `admin/AdminAccess.test.tsx`, Chrome sign-in, logout, refresh and direct protected page. |
+| Upcoming events and filters | PASS | `home/HomePage.tsx`, `events/EventDiscovery.test.tsx`, `events/EventIntegration.test.tsx`, search requests and browser list. |
+| Details, select tickets and prevent sold-out/started booking | PASS | `events/EventCard.test.tsx`, `events/EventDetailsPage.test.tsx`, `bookings/BookingPanel.test.tsx`, start-time timers and a sold-out browser card. |
+| Confirmation, history and cancellation | PASS | `bookings/BookingSubmission.test.tsx`, `MyBookingsPage.test.tsx`, `Cancellation.test.tsx`, browser confirmation and owner cancellation. |
+| Create, edit, delete, add seats | PASS | `admin/AdminIntegration.test.tsx` and the four action suites, plus live admin forms and dialogs. |
+| Loading, empty, retry, errors, pending submissions | PASS | Discovery, history, admin dashboard, creation, seat, delete and submission tests assert visible state and prevent false success. |
+| Mobile layout and basic keyboard actions | PASS | Chrome mobile emulation, labels, focus, Tab, Escape and screenshots. Full assistive technology review remains unverified. |
+
+## F. PostgreSQL and persistence
+
+**PASS.** Initial schema, integrity checks and event deletion migrations applied to two fresh databases. Foreign keys, enum types, non-negative monetary amounts and inventory, and positive quantities protect persisted data. The second Prisma connection and independent HTTP server restart both confirmed persistence.
+
+## G. Transaction safety
+
+**PASS.** Booking conditionally decrements eligible inventory at the observed price and inserts a booking in one transaction. Cancellation locks the event first, checks ownership, time and status, then changes status and restores the quantity atomically. Seat addition uses a bounded increment. `events/inventoryAudit.test.ts` exercises independent clients, competing customers, edits and mixed operations. See the [rollback and concurrency results](TEST_REPORT.md).
+
+## H. Security
+
+- **PASS** for tested access controls. Bcrypt cost 12, explicit safe response fields, signed HS256 access tokens with expiry, database role checks, restricted admin provisioning and owner checks. Registration rejects a supplied role. The browser keeps tokens in memory. The API restricts CORS to the configured origin and returns generic internal errors. Application queries use Prisma. Raw trigger statements are fixed test fixtures.
+- **PASS** for inspected configuration. Actual environment files, dependencies, build outputs, caches and coverage are ignored. Only the API origin is exposed through frontend configuration. CI uses disposable service values. The application has no built-in default administrator.
+- **NOT VERIFIED · P0** for complete historical secrecy. A patch and path scan of the baseline found no tracked environment files or matches for the current full database URLs, JWT secret or local admin email. Commit `8acb333` contains database URL examples in original records starting 02-04-58, 02-20-54, 11-07-34 and 17-18-08. No live use was established. Encoded payloads can produce pattern matches. The active session contains real local credentials. Review and redact only permitted sensitive data before sharing, rotate exposed credentials, and resolve any live historical match before publication. No history was rewritten.
+- **P1** for dependency advisories. `npm audit` decreased from 12 to 11 findings (2 critical, 4 high, 5 moderate) after refreshing the React Hooks lint plugin's transitive Zod to 4.6.7. Remaining findings involve Vitest, its mocker, Tinypool, coverage and glob tooling, and Prisma configuration. `npm audit --omit=dev` reported four high findings through Prisma, its configuration, Effect and deepmerge-ts. No application route was shown to expose those tooling paths. npm proposes breaking Prisma and Vitest upgrades. Review these separately before deployment.
+
+## I. Readability
+
+Validation now shares the same one-field positive integer check for seats and tickets. Date parsing rejects calendar rollover by comparing the UTC result. One helper handles deletion with foreign-key protection. The frontend shares admin props and row replacement logic, requires the actual table handlers and renders the table without a redundant mode. Session expiry uses one timeout path. Local form validation and database constraints serve different purposes. Disconnected component fallbacks are still exercised in isolated tests. Production routes use the real API.
+
+## J. Removals and dependencies
+
+`FRONTEND_AUDIT.md` was an F7 snapshot describing a health-only API, absent PostgreSQL schema and obsolete preview. No tracked project file referenced it. The current matrix supersedes those claims. Removal only affects historical reading, available through Git. README links and the compiled application were checked. No application files or tests were deleted.
+
+In `frontend/src/styles.css`, the unused empty-state symbol and two descendant rules styled elements that `EventGrid.tsx` no longer emits. The empty state is a single paragraph. Search, component checks and build confirmed the cleanup. Dynamically composed booking and admin status classes remain.
+
+No direct dependencies were removed. The workspaces share hoisted tools through the root install.
+
+| Group | Direct packages and purpose |
+| --- | --- |
+| Frontend runtime | react and react-dom render the SPA. react-router-dom provides navigation and route matching. |
+| Backend runtime | express and cors serve HTTP, @prisma/client persists data, bcryptjs hashes passwords, jsonwebtoken signs and verifies tokens. |
+| Frontend development | vite, @vitejs/plugin-react, tailwindcss and @tailwindcss/vite process JSX and CSS. @types/react and @types/react-dom supply types. @testing-library/react, @testing-library/user-event, @testing-library/jest-dom and jsdom run component checks. |
+| Shared development | typescript and vitest are declared in both workspaces. eslint, @eslint/js and typescript-eslint serve both lint configurations. eslint-plugin-react-hooks checks React code. @vitest/coverage-v8 is declared by the backend and used by both coverage scripts. |
+| Backend development | prisma generates the client and applies migrations. tsx runs development and provisioning. supertest exercises HTTP. @types/node, @types/cors, @types/express, @types/jsonwebtoken and @types/supertest provide compile-time bindings. |
+
+## K. Tracked structure
+
+The following inventory groups files by directory. Source modules and their adjacent tests are required. The root scripts, lockfile, environment examples, build and test settings, test setup, schema and three migrations support reproducible use. Screenshots, README, test results and original conversations are submission evidence. The checklist, project rules and CI are supporting documentation and infrastructure.
+
+<details>
+<summary>All 127 tracked files</summary>
+
+```text
+Evently/
+├── .gitattributes
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── .gitignore
+├── AGENTS.md
+├── ASSESSMENT_CHECKLIST.md
+├── backend/
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── package.json
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   │   ├── 20261212161609_initial_models/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261212162000_integrity_checks/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261213124500_event_soft_delete/
+│   │   │   │   └── migration.sql
+│   │   │   └── migration_lock.toml
+│   │   └── schema.prisma
+│   ├── scripts/
+│   │   └── migrate-test.mjs
+│   ├── src/
+│   │   ├── adminCreation.test.ts
+│   │   ├── app.test.ts
+│   │   ├── app.ts
+│   │   ├── auth/
+│   │   │   ├── create-admin-cli.ts
+│   │   │   ├── createAdmin.ts
+│   │   │   ├── credentials.ts
+│   │   │   ├── middleware.ts
+│   │   │   ├── routes.ts
+│   │   │   └── token.ts
+│   │   ├── auth.test.ts
+│   │   ├── bookings/
+│   │   │   ├── bookings.test.ts
+│   │   │   └── routes.ts
+│   │   ├── database.test.ts
+│   │   ├── database.ts
+│   │   ├── events/
+│   │   │   ├── addSeats.test.ts
+│   │   │   ├── booking.test.ts
+│   │   │   ├── inventoryAudit.test.ts
+│   │   │   ├── listing.test.ts
+│   │   │   └── routes.ts
+│   │   ├── events.test.ts
+│   │   ├── server.ts
+│   │   └── workflow.test.ts
+│   └── tsconfig.json
+├── docs/
+│   └── screenshots/
+│       ├── admin.png
+│       ├── bookings.png
+│       ├── confirmation.png
+│       ├── events.png
+│       ├── filters.png
+│       ├── login.png
+│       ├── mobile.png
+│       └── tickets.png
+├── frontend/
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   ├── src/
+│   │   ├── api.test.ts
+│   │   ├── api.ts
+│   │   ├── App.test.tsx
+│   │   ├── App.tsx
+│   │   ├── features/
+│   │   │   ├── admin/
+│   │   │   │   ├── AddSeatsDialog.tsx
+│   │   │   │   ├── admin.types.ts
+│   │   │   │   ├── AdminAccess.test.tsx
+│   │   │   │   ├── AdminAccess.tsx
+│   │   │   │   ├── AdminCreate.test.tsx
+│   │   │   │   ├── AdminDashboard.test.tsx
+│   │   │   │   ├── AdminDelete.test.tsx
+│   │   │   │   ├── AdminEdit.test.tsx
+│   │   │   │   ├── AdminEventTable.tsx
+│   │   │   │   ├── AdminIntegration.test.tsx
+│   │   │   │   ├── AdminLayout.tsx
+│   │   │   │   ├── AdminPage.tsx
+│   │   │   │   ├── AdminSeats.test.tsx
+│   │   │   │   ├── DeleteEventDialog.tsx
+│   │   │   │   ├── EditEventRoute.tsx
+│   │   │   │   ├── EventFormPage.tsx
+│   │   │   │   ├── eventValidation.test.ts
+│   │   │   │   └── eventValidation.ts
+│   │   │   ├── auth/
+│   │   │   │   ├── auth.types.ts
+│   │   │   │   ├── AuthContext.tsx
+│   │   │   │   ├── AuthIntegration.test.tsx
+│   │   │   │   ├── AuthLayout.tsx
+│   │   │   │   ├── LoginForm.test.tsx
+│   │   │   │   ├── LoginForm.tsx
+│   │   │   │   ├── LoginPage.tsx
+│   │   │   │   ├── PasswordField.tsx
+│   │   │   │   ├── RegisterForm.test.tsx
+│   │   │   │   ├── RegisterForm.tsx
+│   │   │   │   ├── RegisterPage.tsx
+│   │   │   │   └── validation.ts
+│   │   │   ├── bookings/
+│   │   │   │   ├── booking.types.ts
+│   │   │   │   ├── BookingHistoryRules.test.tsx
+│   │   │   │   ├── BookingIntegration.test.tsx
+│   │   │   │   ├── BookingPanel.test.tsx
+│   │   │   │   ├── BookingPanel.tsx
+│   │   │   │   ├── bookingRules.ts
+│   │   │   │   ├── BookingSubmission.test.tsx
+│   │   │   │   ├── CancelBookingDialog.tsx
+│   │   │   │   ├── Cancellation.test.tsx
+│   │   │   │   ├── HistoryIntegration.test.tsx
+│   │   │   │   ├── MyBookingsPage.test.tsx
+│   │   │   │   └── MyBookingsPage.tsx
+│   │   │   ├── events/
+│   │   │   │   ├── event.types.ts
+│   │   │   │   ├── EventCard.test.tsx
+│   │   │   │   ├── EventCard.tsx
+│   │   │   │   ├── EventDetailsPage.test.tsx
+│   │   │   │   ├── EventDetailsPage.tsx
+│   │   │   │   ├── EventDiscovery.test.tsx
+│   │   │   │   ├── EventDiscovery.tsx
+│   │   │   │   ├── eventFilters.test.ts
+│   │   │   │   ├── eventFilters.ts
+│   │   │   │   ├── EventGrid.tsx
+│   │   │   │   ├── EventIntegration.test.tsx
+│   │   │   │   ├── eventPresentation.ts
+│   │   │   │   ├── FilterPanel.tsx
+│   │   │   │   └── useEventClock.ts
+│   │   │   └── home/
+│   │   │       ├── CustomerLayout.tsx
+│   │   │       └── HomePage.tsx
+│   │   ├── HomePage.test.tsx
+│   │   ├── main.tsx
+│   │   ├── styles.css
+│   │   ├── test/
+│   │   │   └── setup.ts
+│   │   └── vite-env.d.ts
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── package-lock.json
+├── package.json
+├── prompts/
+│   └── Codex/
+│       ├── rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl
+│       ├── rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl
+│       ├── rollout-2026-12-12T10-45-11-01a268ad-3104-7230-ab66-c9024e57ca63.jsonl
+│       ├── rollout-2026-12-12T11-07-34-01a268c1-b328-7530-996f-0c5376cb1633.jsonl
+│       └── rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl
+├── README.md
+└── TEST_REPORT.md
+```
+
+</details>
+
+## L. Before and after
+
+| Metric | Baseline | Final |
+| --- | ---: | ---: |
+| Tracked files | 118 | 127 |
+| Application source files | 50 | 51 |
+| Physical application lines | 2,642 | 2,707 |
+| Test files | 37 | 37 |
+| Tests | 343 | 347 |
+| Direct runtime packages | 8 | 8 |
+| Direct development packages | 25 | 25 |
+| Lint, type checks, builds | PASS | PASS |
+
+Counts use tracked files in both `src/` trees plus `frontend/index.html`, excluding test files, test setup and declaration files. Lines include blanks and comments. Dependency counts use unique direct names (27 development declarations across workspaces). The extra clock hook, eight captures and Git attributes account for the increase after removing the old report. Expanded table markup improves readability.
+
+## M. Tests and coverage
+
+**PASS.** Frontend 181/181 and backend 166/166. Statement and line coverage changed from 94.09% to 94.69% on the frontend and 86.04% to 86.09% on the backend. [Complete results](TEST_REPORT.md) include branches, functions, regressions and limitations. No disabled or skipped tests were observed. Clock-dependent discovery fixtures use controlled dates. Negative cases check both errors and unchanged database state.
+
+## N. Clean checkout
+
+**PASS.** Installed the committed lockfile in a clean clone, generated the client, created two disposable PostgreSQL databases, migrated both, built and started the API and Vite, exercised both roles and restarted the API. Tests used a separate database. No personal development records were modified.
+
+## O. README and screenshots
+
+**PASS.** [README](README.md) includes application purpose, local setup, administrator provisioning, commands, policy choices, eight Chrome images, the measured test report and the exact My AI Usage heading.
+
+## P. Git and TDD
+
+The owner confirmed receiving the assessment on the night of 10 December 2026, planning on 11 December and starting a fresh repository. Root commit `d4a4936` is dated 12 December 2026 at 17:56:32 IST. No independent email timestamp was supplied. The baseline contained 138 commits, including 51 labeled red tests. Examples include registration `5d6601a` → `0542c21`, booking `9f91681` → `599dec7`, lock expiry `2d2fdea` → `e980846` and cancellation `8595df4` → `91f2681`. The history supports a test-first pattern but does not prove every past command ran or every change began with a failing test.
+
+## Q. Co-authorship
+
+**FAIL · P0.** All 138 baseline commits include OpenAI Codex. Only 55 had the requested two blank lines before the trailer. The other 83 include `f70f58a` and `afaeecf`. No baseline trailers credit ChatGPT or Claude. The owner confirmed ChatGPT assistance across the build and one Claude prompt. Its exact scope is unknown. Audit commits credit Codex and project-wide ChatGPT guidance. Reconcile past credit with the originals and seek evaluator guidance on immutable historical discrepancies.
+
+## R. Original conversations
+
+**FAIL · P0.** Six related Codex sessions were identified in local storage. Five original JSONL files in [prompts/Codex](prompts/Codex/) match the stored originals and a second fresh Windows checkout byte for byte. The filenames retain the 12 December timestamps 02-04-58, 02-20-54, 10-45-11, 11-07-34 and 17-18-08. The active 17-08-20 session cannot be complete while open. No ChatGPT or Claude exports or share links were provided.
+
+## S. Required actions
+
+After this session ends, preserve its complete saved JSONL. Collect every ChatGPT session, including planning, and the Claude prompt and reply using original exports or accessible share links under the corresponding tool folders. Only redact credentials, personal information and local paths. Use the assessment's complete-copy fallback only if the tool cannot export or save history. Verify the files, update the AI disclosure from them, resolve historical credit and credential questions, and commit before selecting a submission method.
+
+## T. Optional work
+
+Hosted Actions execution is **NOT VERIFIED**. The workflow runs both coverage suites and PostgreSQL migrations on pushes and pull requests to master or manual dispatch. No deployment, redesign, broad tool upgrades or new application features were added.
+
+## U. Local audit changes
+
+`ab5e16a` failing UI regressions, `ef9c1e7` navigation and timing fixes, `93d3a01` event route cleanup, `7e09b16` Zod lockfile update, `bb7cb73` frontend cleanup, `aa62ad3` CORS and concurrency tests, `9d526d2` original export preservation, `83d45b4` setup and screenshots. The final documentation commit records this matrix and the test report.
+
+## V. Submission verdict
+
+**BLOCKED.** Complete the original AI records and resolve the attribution and sensitive-data review before publication or a private bundle. No submission has been made.
