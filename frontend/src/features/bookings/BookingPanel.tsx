@@ -92,10 +92,12 @@ function BookingPanelContent({ event, now = new Date(), getNow, authStatus = 'un
       <label htmlFor="ticket-quantity">Ticket quantity</label>
       <div className="quantity-controls">
         <button type="button" aria-label="Decrease tickets" disabled={!validQuantity || selected <= 1 || pending} onClick={() => setQuantity(String(selected - 1))}>−</button>
-        <input id="ticket-quantity" type="number" min="1" max={availableSeats} step="1" value={quantity} disabled={pending} onChange={(change) => { setQuantity(change.target.value); setError('') }} />
+        <input id="ticket-quantity" type="number" min="1" max={availableSeats} step="1" value={quantity} disabled={pending}
+          aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? 'quantity-error' : undefined}
+          onChange={(change) => { setQuantity(change.target.value); setError('') }} />
         <button type="button" aria-label="Increase tickets" disabled={!validQuantity || selected >= availableSeats || pending} onClick={() => setQuantity(String(selected + 1))}>+</button>
       </div>
-      {quantityError && <p className="quantity-error" role="alert">{quantityError}</p>}
+      {quantityError && <p id="quantity-error" className="quantity-error" role="alert">{quantityError}</p>}
     </div>
     <div className="booking-line booking-total"><span>Estimated total</span><strong>{validQuantity ? formatPrice(totalPaise / 100) : '—'}</strong></div>
     <button className="confirm-booking" type="button" disabled={!availability.bookable || !validQuantity || authStatus !== 'authenticated' || !onSubmit || pending || !!blockedReason} onClick={confirmBooking}>Confirm booking</button>

@@ -14,7 +14,7 @@ export const emptyFilters: EventFilters = {
   search: '', category: '', venue: '', startDate: '', endDate: '', minPrice: '', maxPrice: '',
 }
 
-interface FilterErrors {
+export interface FilterErrors {
   date?: string
   price?: string
 }

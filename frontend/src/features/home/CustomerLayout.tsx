@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useOptionalAuth } from '../auth/AuthContext'
 
 interface CustomerLayoutProps {
@@ -31,9 +31,9 @@ export default function CustomerLayout({ children, search, onSearchChange }: Cus
     <nav className="customer-nav" aria-label="Customer navigation">
       <div className="customer-container">
         {pathname === '/'
-          ? <a href="#upcoming-events">Explore Events</a>
-          : <Link to="/#upcoming-events">Explore Events</Link>}
-        <Link to="/my-bookings">My Bookings</Link>
+          ? <a href="#upcoming-events" aria-current="page">Explore Events</a>
+          : <Link to="/#upcoming-events" aria-current={pathname.startsWith('/events/') ? 'location' : undefined}>Explore Events</Link>}
+        <NavLink to="/my-bookings">My Bookings</NavLink>
       </div>
     </nav>
 

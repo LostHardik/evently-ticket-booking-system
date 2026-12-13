@@ -35,10 +35,10 @@ export default function EventDiscovery({ eventState, filters, onFiltersChange, s
       <button className="filter-toggle" type="button" aria-controls="event-filters" aria-expanded={filtersExpanded} onClick={() => setFiltersExpanded((current) => !current)}>Filters</button>
     </div>
     <div className="discovery-layout">
-      <FilterPanel filters={filters} categories={categories} onChange={onFiltersChange} expanded={filtersExpanded} />
+      <FilterPanel filters={filters} errors={results.errors} categories={categories} onChange={onFiltersChange} expanded={filtersExpanded} />
       <div className="discovery-results">
-        {results.errors.date && <p className="filter-error" role="alert">{results.errors.date}</p>}
-        {results.errors.price && <p className="filter-error" role="alert">{results.errors.price}</p>}
+        {results.errors.date && <p id="date-error" className="filter-error" role="alert">{results.errors.date}</p>}
+        {results.errors.price && <p id="price-error" className="filter-error" role="alert">{results.errors.price}</p>}
         {eventState.status === 'not-connected' && <div className="discovery-message"><h3>Events are coming soon</h3><p>The event service is not connected yet. Event listings will appear here once it is available.</p></div>}
         {eventState.status === 'loading' && <p className="discovery-message" role="status">Loading events…</p>}
         {eventState.status === 'error' && <div className="discovery-message" role="alert"><p>{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
