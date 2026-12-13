@@ -287,7 +287,21 @@ a { color: inherit; }
 .admin-primary-link:hover, .admin-form-actions button:hover:not(:disabled) { background: #be2942; }
 .admin-event-form { max-width: 740px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; border: 1px solid #e6e8ed; border-radius: 11px; padding: 26px; background: #fff; }
 .admin-form-field { display: grid; align-content: start; gap: 7px; min-width: 0; }
-.admin-form-field label { color: #344054; font-size: 13px; font-weight: 700; }
+.admin-form-field label, .cover-field label { color: #344054; font-size: 13px; font-weight: 700; }
+.cover-field { grid-column: 1 / -1; font-size: 13px; color: #596474; }
+.cover-field label span { font-weight: 400; }
+.cover-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 7px; border: 1px dashed #b6becc; border-radius: 9px; padding: 14px; }
+.cover-picker img, .cover-empty { width: 144px; aspect-ratio: 16 / 9; border-radius: 6px; object-fit: cover; }
+.cover-empty { display: grid; place-items: center; background: #fff1f3; color: #ad2540; }
+.cover-empty svg { width: 28px; }
+.cover-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
+.choose-cover, .cover-actions button { color: #ad2540; font-weight: 700; }
+.choose-cover { position: relative; overflow: hidden; padding: 8px 13px; border: 1px solid #efacb8; border-radius: 7px; }
+.choose-cover:hover { background: #fff1f3; }
+.choose-cover:focus-within { outline: 2px solid #ad2540; outline-offset: 2px; }
+.choose-cover input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cover-actions button:hover { text-decoration: underline; }
+.cover-actions button:disabled, .choose-cover:has(:disabled) { opacity: .6; cursor: wait; }
 .admin-form-field input { width: 100%; min-width: 0; min-height: 43px; border: 1px solid #cfd4dc; border-radius: 7px; padding: 9px 12px; background: #fff; color: #252b36; font: inherit; }
 .admin-form-field input:focus-visible, .admin-event-form a:focus-visible, .admin-event-form button:focus-visible { outline: 2px solid #ad2540; outline-offset: 2px; }
 .admin-form-field input[aria-invalid="true"], .filter-fields input[aria-invalid="true"] { border-color: #b42342; }

@@ -1,14 +1,7 @@
 import type { Event } from './event.types'
 
-const covers = new Map([
-  ['concert', 'concert'], ['music', 'concert'], ['conference', 'conference'],
-  ['comedy', 'comedy'], ['sports', 'cricket'], ['cricket', 'cricket'],
-  ['theatre', 'theatre'], ['theater', 'theatre'], ['workshop', 'workshop'],
-  ['festival', 'festival'], ['food', 'food'], ['jazz', 'jazz'],
-])
-
-export function eventCover(category: string) {
-  return `/events/${covers.get(category.trim().toLowerCase()) ?? 'venue'}.webp`
+export function eventCover(event: Event) {
+  return event.coverImage ?? '/events/placeholder.svg'
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' })

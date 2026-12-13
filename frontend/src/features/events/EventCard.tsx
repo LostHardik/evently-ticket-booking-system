@@ -14,7 +14,7 @@ export default function EventCard({ event, now, onBook }: EventCardProps) {
 
   return <article className="event-card" aria-label={event.name}>
     <div className="event-cover">
-      <img src={eventCover(event.category)} alt="" width="800" height="450" loading="lazy" />
+      <img src={eventCover(event)} alt="" width="800" height="450" loading="lazy" />
       <span className="event-category">{event.category}</span>
     </div>
     <h3>{event.name}</h3>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
+import { prepareCover } from './coverImage'
 import { validateEvent, type EventFormErrors, type EventFormValues } from './eventValidation'
 import type { CreateEvent, EventDetailsInput, EventInput, UpdateEvent } from './admin.types'
 import type { Event } from '../events/event.types'
@@ -24,15 +25,32 @@ export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEv
   const [errors, setErrors] = useState<EventFormErrors>({})
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState(false)
+  const [coverChange, setCoverChange] = useState<string | null>()
+  const [processing, setProcessing] = useState(false)
+  const [imageError, setImageError] = useState('')
+  const preview = coverChange === undefined ? existingEvent?.coverImage : coverChange
   const service = existingEvent ? onUpdateEvent : onCreateEvent
   const title = existingEvent ? 'Edit event' : 'Create event'
 
+  async function selectCover(file: File) {
+    setProcessing(true)
+    setImageError('')
+    try {
+      setCoverChange(await prepareCover(file))
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'Choose a different image.')
+    } finally {
+      setProcessing(false)
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending || !service) return
+    if (pending || processing || !service) return
     const result = validateEvent(values, !existingEvent)
     setErrors(result.errors)
     if (!result.input) return
+    if (coverChange !== undefined) result.input.coverImage = coverChange
     setPending(true)
     setMessage('')
     try {
@@ -83,9 +101,42 @@ export default function EventFormPage({ onCreateEvent, onUpdateEvent, existingEv
       {field('time', 'Event time', 'time')}
       {field('ticketPrice', 'Ticket price (INR)', 'number')}
       {!existingEvent && field('availableSeats', 'Initial available seats', 'number')}
+      <div className="cover-field">
+        <label htmlFor="event-cover">Event image <span>(optional)</span></label>
+        <div className="cover-picker">
+          {preview ? <img src={preview} alt="Event cover preview" /> :
+            <div className="cover-empty" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
+                <path d="m4 18 5-5 3 3 4-5 5 6"/>
+              </svg>
+            </div>}
+          <div>
+            <div className="cover-actions">
+              <span className="choose-cover">
+                {preview ? 'Replace image' : 'Upload image'}
+                <input id="event-cover" type="file" accept="image/jpeg,image/png,image/webp"
+                  aria-describedby="cover-hint" disabled={pending || processing}
+                  onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void selectCover(file)
+                  }} />
+              </span>
+              {preview && <button type="button" disabled={pending || processing} onClick={() => {
+                setCoverChange(existingEvent?.coverImage ? null : undefined)
+                setImageError('')
+              }}>Remove image</button>}
+            </div>
+            <p id="cover-hint">JPG, PNG or WebP up to 5 MB. Cropped to 16:9.</p>
+            {processing && <p role="status">Preparing image…</p>}
+            {imageError && <p role="alert" className="admin-field-error">{imageError}</p>}
+          </div>
+        </div>
+      </div>
       {message && <p role="alert" className="admin-field-error">{message}</p>}
       {pending && <p role="status">Saving event…</p>}
-      <div className="admin-form-actions"><Link to="/admin/events">Cancel</Link><button type="submit" disabled={!service || pending}>{pending ? 'Saving…' : existingEvent ? 'Save changes' : 'Create event'}</button></div>
+      <div className="admin-form-actions"><Link to="/admin/events">Cancel</Link><button type="submit" disabled={!service || pending || processing}>{pending ? 'Saving…' : existingEvent ? 'Save changes' : 'Create event'}</button></div>
     </form>
   </AdminLayout>
 }

@@ -6,6 +6,32 @@ const maxInteger = 2_147_483_647
 class EventStartedDuringBooking extends Error {}
 class EventStartedDuringSeatAddition extends Error {}
 type EventFields = Pick<Event, 'eventCode' | 'name' | 'venue' | 'category' | 'dateTime' | 'ticketPrice'>
+  & { coverImage?: string | null }
+
+function isCoverImage(value: unknown): value is string {
+  const prefix = 'data:image/webp;base64,'
+  if (typeof value !== 'string' || !value.startsWith(prefix)) return false
+  const encoded = value.slice(prefix.length)
+  const bytes = Buffer.from(encoded, 'base64')
+  if (bytes.length < 30 || bytes.length > 64 * 1024 || bytes.toString('base64') !== encoded) return false
+  // Only accept a single WebP frame, as produced by the cover editor.
+  if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.readUInt32LE(4) !== bytes.length - 8
+    || bytes.toString('latin1', 8, 12) !== 'WEBP') return false
+  let offset = 12
+  // Edge includes a colour profile before the frame. WebP chunks are padded to even lengths.
+  if (bytes.toString('latin1', offset, offset + 4) === 'VP8X') {
+    if (bytes.readUInt32LE(16) !== 10 || bytes[20] !== 0x20) return false
+    if (bytes.length < 38 || bytes.toString('latin1', 30, 34) !== 'ICCP') return false
+    const profileSize = bytes.readUInt32LE(34)
+    offset = 38 + profileSize + profileSize % 2
+  }
+  if (offset + 18 > bytes.length) return false
+  const size = bytes.readUInt32LE(offset + 4)
+  if (offset + 8 + size + size % 2 !== bytes.length) return false
+  const format = bytes.toString('latin1', offset, offset + 4)
+  return (format === 'VP8 ' && bytes.readUIntBE(offset + 11, 3) === 0x9d012a)
+    || (format === 'VP8L' && bytes[offset + 8] === 0x2f)
+}
 
 function validDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return null
@@ -18,8 +44,10 @@ function validDate(value: unknown): Date | null {
 function details(body: unknown, creating: boolean): (EventFields & { availableSeats?: number }) | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null
   const values = body as Record<string, unknown>
-  const allowed = ['eventCode', 'name', 'venue', 'category', 'dateTime', 'ticketPrice', ...(creating ? ['availableSeats'] : [])]
+  const allowed = ['eventCode', 'name', 'venue', 'category', 'dateTime', 'ticketPrice', 'coverImage', ...(creating ? ['availableSeats'] : [])]
   if (Object.keys(values).some(key => !allowed.includes(key))) return null
+  const coverImage = values.coverImage
+  if (coverImage !== undefined && coverImage !== null && !isCoverImage(coverImage)) return null
   for (const field of ['eventCode', 'name', 'venue', 'category'] as const) {
     if (typeof values[field] !== 'string' || !values[field].trim()) return null
   }
@@ -33,13 +61,13 @@ function details(body: unknown, creating: boolean): (EventFields & { availableSe
     || values.availableSeats < 0 || values.availableSeats > maxInteger)) return null
   return { eventCode: (values.eventCode as string).trim().toUpperCase(), name: (values.name as string).trim(),
     venue: (values.venue as string).trim(), category: (values.category as string).trim(),
-    dateTime, ticketPrice: paise, ...(creating ? { availableSeats: values.availableSeats as number } : {}) }
+    dateTime, ticketPrice: paise, coverImage, ...(creating ? { availableSeats: values.availableSeats as number } : {}) }
 }
 
 function publicEvent(event: Event) {
   return { id: event.id, eventCode: event.eventCode, name: event.name, venue: event.venue,
     category: event.category, dateTime: event.dateTime.toISOString(), ticketPrice: event.ticketPrice / 100,
-    availableSeats: event.availableSeats }
+    availableSeats: event.availableSeats, ...(event.coverImage && { coverImage: event.coverImage }) }
 }
 
 function single(query: Record<string, unknown>, keys: string[]): string | null | undefined {

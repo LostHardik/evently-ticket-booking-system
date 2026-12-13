@@ -33,6 +33,7 @@ model Event {
   name           String
   venue          String
   category       String
+  coverImage     String?
   dateTime       DateTime  @db.Timestamptz(6)
   deletedAt      DateTime? @db.Timestamptz(6)
   ticketPrice    Int

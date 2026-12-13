@@ -4,6 +4,7 @@ export interface Event {
   name: string
   venue: string
   category: string
+  coverImage?: string | null
   dateTime: string
   ticketPrice: number
   availableSeats: number
