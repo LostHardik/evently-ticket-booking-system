@@ -34,12 +34,12 @@ export default function AdminEventTable({ events, now, onDelete, onAddSeats }: A
         const status = eventStatus(event, now)
         return <tr key={event.id}>
           <th scope="row">{event.name}</th>
-          <td>{event.eventCode}</td>
-          <td>{event.category}</td>
-          <td>{event.venue}</td>
-          <td>{formatEventDate(event.dateTime)}</td>
-          <td>{formatPrice(event.ticketPrice)}</td>
-          <td>{event.availableSeats}</td>
+          <td><span aria-hidden="true">Code</span>{event.eventCode}</td>
+          <td><span aria-hidden="true">Category</span>{event.category}</td>
+          <td><span aria-hidden="true">Venue</span>{event.venue}</td>
+          <td><span aria-hidden="true">Date and time</span>{formatEventDate(event.dateTime)}</td>
+          <td><span aria-hidden="true">Ticket price</span>{formatPrice(event.ticketPrice)}</td>
+          <td><span aria-hidden="true">Available seats</span>{event.availableSeats}</td>
           <td><span className={`admin-event-status admin-event-status-${status.toLowerCase().replace(' ', '-')}`}>{status}</span></td>
           <td className="admin-row-actions">
             <Link to={`/admin/events/${encodeURIComponent(event.id)}/edit`}>Edit event</Link>
