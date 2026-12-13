@@ -29,6 +29,7 @@ export function authenticate(database: PrismaClient): RequestHandler {
       const { secret } = tokenConfiguration()
       const decoded = jwt.verify(match[1], secret, { algorithms: ['HS256'] })
       if (typeof decoded === 'string' || typeof decoded.sub !== 'string' || !decoded.sub) throw new Error('Invalid token subject')
+      if ((decoded.demo === true) !== (request.app.locals.demo === true)) throw new Error('Wrong token scope')
       subject = decoded.sub
     } catch {
       response.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Authentication required.' } })

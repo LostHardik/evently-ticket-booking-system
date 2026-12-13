@@ -15,7 +15,7 @@ export function tokenConfiguration() {
   return { secret, expiresIn }
 }
 
-export function signAccessToken(userId: string): string {
+export function signAccessToken(userId: string, demo = false): string {
   const { secret, expiresIn } = tokenConfiguration()
-  return jwt.sign({}, secret, { algorithm: 'HS256', subject: userId, expiresIn })
+  return jwt.sign(demo ? { demo: true } : {}, secret, { algorithm: 'HS256', subject: userId, expiresIn })
 }

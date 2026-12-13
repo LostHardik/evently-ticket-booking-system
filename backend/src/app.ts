@@ -1,17 +1,20 @@
 import express, { type Express } from 'express'
 import cors from 'cors'
-import type { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '@prisma/client'
+import { createDemoApp } from './demo/app.js'
+import { demoUrl } from './demo/database.js'
 import { database } from './database.js'
 import { registerAuthRoutes } from './auth/routes.js'
 import { registerEventRoutes } from './events/routes.js'
 import { registerBookingRoutes } from './bookings/routes.js'
 
-export function createApp(registerRoutes?: (application: Express) => void, authDatabase: PrismaClient = database): Express {
+export function createApp(registerRoutes?: (application: Express) => void, authDatabase: PrismaClient = database, demoDatabase?: PrismaClient): Express {
   const application = express()
   application.use(cors({
     origin: (origin, callback) => callback(null, !origin || origin === (process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173')),
   }))
   application.use(express.json())
+  if (demoDatabase) application.use('/demo', createDemoApp(demoDatabase))
 
   application.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' })
@@ -34,4 +37,5 @@ export function createApp(registerRoutes?: (application: Express) => void, authD
   return application
 }
 
-export const app = createApp()
+const demoDatabase = process.env.DEMO_ENABLED === 'true' ? new PrismaClient({ datasourceUrl: demoUrl() }) : undefined
+export const app = createApp(undefined, database, demoDatabase)
