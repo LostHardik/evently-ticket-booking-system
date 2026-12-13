@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '../home/HomePage'
 import type { Event } from './event.types'
 
@@ -15,6 +15,9 @@ function renderHome(eventState: Parameters<typeof HomePage>[0]['eventState'] = {
   render(<MemoryRouter><HomePage eventState={eventState} /></MemoryRouter>)
   return userEvent.setup()
 }
+
+beforeEach(() => vi.setSystemTime(new Date('2026-06-01T12:00:00Z')))
+afterEach(() => vi.useRealTimers())
 
 describe('event discovery on the homepage', () => {
   it('opens event details from an available card booking action', async () => {

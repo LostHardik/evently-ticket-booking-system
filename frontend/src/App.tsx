@@ -14,7 +14,7 @@ import type { Event } from './features/events/event.types'
 import type { EventState } from './features/events/EventDiscovery'
 import type { AuthStatus, BookingHistoryState, BookingRecord, BookingConfirmation, BookingFailureReason, CancellationFailureReason, CancelBooking, SubmitBooking } from './features/bookings/booking.types'
 import type { UserRole } from './features/auth/auth.types'
-import { AuthProvider, useOptionalAuth } from './features/auth/AuthContext'
+import { AuthProvider, useAuth, useOptionalAuth } from './features/auth/AuthContext'
 import { ApiError } from './api'
 
 interface AppProps {
@@ -40,7 +40,7 @@ export default function App(props: AppProps) {
 }
 
 function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now, getNow, userRole, adminDisplayName, adminEventState, onCreateEvent, onUpdateEvent, onDeleteEvent, onAddSeats }: AppProps) {
-  const auth = useOptionalAuth()!
+  const auth = useAuth()
   const currentAuthStatus = authStatus ?? (auth.session ? 'authenticated' : 'signed-out')
   const currentRole = userRole ?? (auth.session?.user.role === 'ADMIN' ? 'admin' : 'customer')
   const [liveAdminState, setLiveAdminState] = useState<AdminEventState>({ status: 'loading' })
@@ -70,14 +70,17 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
   function created(event: Event) {
     updateAdminEvents(events => [...events, event], 'Event created successfully.')
   }
+  function replaceEvent(event: Event, message: string) {
+    updateAdminEvents(events => events.map(item => item.id === event.id ? event : item), message)
+  }
   function updated(event: Event) {
-    updateAdminEvents(events => events.map(item => item.id === event.id ? event : item), 'Event updated successfully.')
+    replaceEvent(event, 'Event updated successfully.')
   }
   function deleted(eventId: string) {
     updateAdminEvents(events => events.filter(item => item.id !== eventId), 'Event deleted successfully.')
   }
   function seatsAdded(event: Event) {
-    updateAdminEvents(events => events.map(item => item.id === event.id ? event : item), 'Seats added successfully.')
+    replaceEvent(event, 'Seats added successfully.')
   }
   function refreshAdmin() {
     if (!adminEventState) setAdminReload(value => value + 1)
@@ -103,21 +106,32 @@ function AppRoutes({ eventState, authStatus, onBook, bookingState, onCancel, now
       return { ok: false, reason: error instanceof ApiError ? error.code : 'REQUEST_FAILED', message: error instanceof ApiError ? error.message : 'Could not delete event.' }
     }
   })
+  const adminPageProps = {
+    adminDisplayName: adminDisplayName ?? auth.session?.user.name,
+    eventState: currentAdminState,
+    now,
+    feedback: adminFeedback,
+    onDeleteEvent: deleteEvent,
+    onDeleted: deleted,
+    onAddSeats: addSeats,
+    onSeatsAdded: seatsAdded,
+  }
+
   return <Routes>
     <Route path="/" element={<HomePage key={token ?? 'anonymous'} eventState={eventState} />} />
     <Route path="/events/:eventId" element={eventState ? <EventDetailsPage eventState={eventState} authStatus={currentAuthStatus} onBook={onBook} /> : <LiveEventDetails key={token ?? 'anonymous'} authStatus={currentAuthStatus} onBook={onBook} />} />
     <Route path="/my-bookings" element={bookingState ? <MyBookingsPage authStatus={currentAuthStatus} bookingState={bookingState} onCancel={onCancel} now={now} getNow={getNow} /> : <LiveBookings key={token ?? 'anonymous'} authStatus={currentAuthStatus} now={now} getNow={getNow} />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
-    <Route path="/admin" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Dashboard" adminDisplayName={adminDisplayName ?? auth.session?.user.name} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={deleteEvent} onDeleted={deleted} onAddSeats={addSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
-    <Route path="/admin/events" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Manage Events" adminDisplayName={adminDisplayName ?? auth.session?.user.name} eventState={currentAdminState} now={now} feedback={adminFeedback} onDeleteEvent={deleteEvent} onDeleted={deleted} onAddSeats={addSeats} onSeatsAdded={seatsAdded} /></AdminAccess>} />
+    <Route path="/admin" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Dashboard" {...adminPageProps} /></AdminAccess>} />
+    <Route path="/admin/events" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><AdminPage title="Manage Events" {...adminPageProps} /></AdminAccess>} />
     <Route path="/admin/events/new" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EventFormPage onCreateEvent={createEvent} onSaved={created} /></AdminAccess>} />
     <Route path="/admin/events/:eventId/edit" element={<AdminAccess authStatus={currentAuthStatus} userRole={currentRole}><EditEventRoute eventState={currentAdminState} onUpdateEvent={updateEvent} onSaved={updated} /></AdminAccess>} />
   </Routes>
 }
 
 function LiveBookings({ authStatus, now, getNow }: { authStatus: AuthStatus, now?: Date, getNow?: () => Date }) {
-  const auth = useOptionalAuth()!
+  const auth = useAuth()
   const [state, setState] = useState<BookingHistoryState>({ status: 'loading' })
   const [reload, setReload] = useState(0)
   const request = auth.request
@@ -149,7 +163,7 @@ function LiveBookings({ authStatus, now, getNow }: { authStatus: AuthStatus, now
 
 function LiveEventDetails({ authStatus, onBook }: { authStatus: AuthStatus, onBook?: SubmitBooking }) {
   const { eventId } = useParams()
-  const auth = useOptionalAuth()!
+  const auth = useAuth()
   const [state, setState] = useState<EventState>({ status: 'loading' })
   const [reload, setReload] = useState(0)
   const request = auth.request

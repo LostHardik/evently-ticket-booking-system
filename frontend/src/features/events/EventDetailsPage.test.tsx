@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import type { Event } from './event.types'
 
@@ -16,22 +16,25 @@ function renderAt(path: string, eventState: Parameters<typeof App>[0]['eventStat
   return userEvent.setup()
 }
 
+it('disables confirmation when a displayed event starts', () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2028-06-02T18:29:59Z'))
+    render(<MemoryRouter initialEntries={['/events/event-17']}>
+      <App authStatus="authenticated" onBook={vi.fn()} eventState={{ status: 'ready', events: [event] }} />
+    </MemoryRouter>)
+    const confirm = screen.getByRole('button', { name: /confirm booking/i })
+    expect(confirm).toBeEnabled()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(confirm).toBeDisabled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 describe('event details and navigation', () => {
-  it('disables confirmation when a displayed event starts', () => {
-    vi.useFakeTimers()
-    try {
-      vi.setSystemTime(new Date('2028-06-02T18:29:59Z'))
-      render(<MemoryRouter initialEntries={['/events/event-17']}>
-        <App authStatus="authenticated" onBook={vi.fn()} eventState={{ status: 'ready', events: [event] }} />
-      </MemoryRouter>)
-      const confirm = screen.getByRole('button', { name: /confirm booking/i })
-      expect(confirm).toBeEnabled()
-      act(() => vi.advanceTimersByTime(1000))
-      expect(confirm).toBeDisabled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
+  beforeEach(() => vi.setSystemTime(new Date('2026-06-01T12:00:00Z')))
+  afterEach(() => vi.useRealTimers())
 
   it('opens details from an event card and returns to the event listing', async () => {
     const user = renderAt('/')

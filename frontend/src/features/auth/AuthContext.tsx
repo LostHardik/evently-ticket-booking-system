@@ -25,10 +25,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const expiry = JSON.parse(atob(session.token.split('.')[1])) as { exp?: number }
       if (typeof expiry.exp !== 'number') return
       const delay = expiry.exp * 1000 - Date.now()
-      if (delay <= 0) {
-        const timeout = window.setTimeout(logout, 0)
-        return () => window.clearTimeout(timeout)
-      }
       const timeout = window.setTimeout(logout, Math.min(delay, 2_147_483_647))
       return () => window.clearTimeout(timeout)
     } catch { /* The backend validates tokens on every protected request. */ }

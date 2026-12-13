@@ -64,7 +64,7 @@ export default function AdminPage({ title, adminDisplayName, eventState, now = n
     {eventState.status === 'loading' && <div className="admin-data-message" role="status">Loading events…</div>}
     {eventState.status === 'error' && <div className="admin-data-message"><p role="alert">{eventState.message}</p>{eventState.onRetry && <button type="button" onClick={eventState.onRetry}>Retry</button>}</div>}
     {eventState.status === 'ready' && events.length === 0 && <div className="admin-data-message"><p>No events have been created yet.</p></div>}
-    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} management onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} onAddSeats={(event, trigger) => { seatTrigger.current = trigger; setSeatTarget(event) }} /></section>}
+    {eventState.status === 'ready' && events.length > 0 && <section aria-label="Event management list"><h2>Events</h2><AdminEventTable events={events} now={now} onDelete={(event, trigger) => { deleteTrigger.current = trigger; setDeleteTarget(event) }} onAddSeats={(event, trigger) => { seatTrigger.current = trigger; setSeatTarget(event) }} /></section>}
     {deleteTarget && <DeleteEventDialog event={deleteTarget} pending={deletePending} error={deleteError} serviceAvailable={Boolean(onDeleteEvent)} onClose={() => closeDelete()} onConfirm={confirmDelete} />}
     {seatTarget && <AddSeatsDialog event={seatTarget} onAddSeats={onAddSeats} onAdded={event => onSeatsAdded?.(event)} onClose={closeSeats} />}
   </AdminLayout>

@@ -95,9 +95,6 @@ a { color: inherit; }
 .upcoming-section { padding-block: 64px 90px; scroll-margin-top: 24px; }
 .section-heading h2 { margin: 9px 0 27px; color: #222632; font-size: clamp(28px, 3vw, 36px); letter-spacing: -1px; }
 .events-empty-state { display: flex; flex-direction: column; align-items: center; padding: 50px 24px; border: 1px solid #e6e8ed; border-radius: 12px; background: #fff; text-align: center; }
-.empty-state-symbol { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff1f3; color: #d93650; font-size: 35px; }
-.events-empty-state h3 { margin: 20px 0 8px; color: #252b36; font-size: 20px; }
-.events-empty-state p { max-width: 510px; margin: 0; color: #626d7d; font-size: 14px; line-height: 1.7; }
 .customer-footer { border-top: 1px solid #e6e8ec; background: #fff; }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 82px; }
 .footer-inner strong { color: #252b36; font-size: 18px; }
