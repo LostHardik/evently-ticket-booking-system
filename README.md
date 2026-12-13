@@ -1,8 +1,26 @@
 # Evently
 
+**[Open Evently](https://evently-ticket-booking-system.vercel.app/)** · [Try Demo User or Demo Admin](https://evently-ticket-booking-system.vercel.app/login)
+
 Evently is a ticket booking application for the Incubyte Software Craftsperson Apprentice assessment. Customers can search upcoming events, book tickets and cancel before the event starts. Administrators manage events and add seats. PostgreSQL stores users, events and booking history across restarts.
 
 ![Evently showing available and sold-out events](docs/screenshots/events.png)
+
+The demo accounts share sample events and bookings. Use fictional data only. Demo Admin can change these shared events. Registered accounts use separate application tables.
+
+## Hosted application
+
+Vercel serves the React build and forwards `/api/*` and `/demo/api/*` to the Express app through [api/handler.mjs](api/handler.mjs). Both use the same origin. Neon PostgreSQL stores application data in `public` and demo data in `evently_demo`.
+
+The deployment uses the repository root, Node.js 22 and [vercel.json](vercel.json). Configure `DATABASE_URL` for runtime queries, `DATABASE_URL_UNPOOLED` for migrations, a unique `JWT_SECRET` of at least 32 random bytes and `DEMO_ENABLED=true` in the Vercel production environment. Keep credentials out of Git and browser variables.
+
+The [build script](backend/scripts/build-vercel.mjs) generates Prisma Client and builds both workspaces. Production builds apply migrations and seed missing demo records without resetting bookings. Deployments are manual. From a linked checkout, run `vercel deploy --prod` to publish a new version.
+
+To check the live login page, API access controls and demo database reads without creating or changing bookings, run this from the repository root.
+
+```sh
+node backend/scripts/check-deployment.mjs https://evently-ticket-booking-system.vercel.app
+```
 
 ## Run locally
 
