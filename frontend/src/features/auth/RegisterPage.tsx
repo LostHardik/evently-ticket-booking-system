@@ -22,5 +22,5 @@ export default function RegisterPage() {
     } finally { setPending(false) }
   }
 
-  return <AuthLayout><div className="form-heading"><span className="form-eyebrow">JOIN EVENTLY</span><h2>Create your account</h2><p>A few details and you’re ready for what’s next.</p></div><RegisterForm onSubmit={handleSubmit} error={error} isSubmitting={pending} /></AuthLayout>
+  return <AuthLayout><div className="form-heading"><span className="form-eyebrow">JOIN EVENTLY</span><h2>Create your account</h2><p>Registration creates a customer account. Administrator accounts are set up separately.</p></div><RegisterForm onSubmit={handleSubmit} error={error} isSubmitting={pending} /></AuthLayout>
 }
