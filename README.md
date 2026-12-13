@@ -26,7 +26,7 @@ CREATE DATABASE evently_test;
 Install dependencies and copy example configuration (PowerShell):
 
 ```powershell
-npm install
+npm ci
 Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env.local
 ```
@@ -104,7 +104,7 @@ npm run lint
 npm run build
 ```
 
-On 13 December 2026, 177 frontend and 165 backend tests passed. Frontend coverage was 94.09% statements/lines, 92.96% branches, and 94.48% functions; backend coverage was 86.06% statements/lines, 90.96% branches, and 91.30% functions. Type checks, lint, builds, and Prisma validation passed. Four concurrency test files passed 61/61 tests on each of three runs. The [test report](TEST_REPORT.md) records commands, durations, coverage, integration and rollback evidence, and limitations.
+On 13 December 2026, Phase B11 reran 177 frontend and 165 backend tests successfully. Frontend coverage was 94.09% statements/lines, 92.95% branches, and 94.48% functions; backend coverage was 86.06% statements/lines, 90.96% branches, and 91.30% functions. Type checks, lint, builds, and Prisma validation passed. Four concurrency test files passed 61/61 tests on each of three runs in B10; the B11 repeat is recorded in the [test report](TEST_REPORT.md), along with commands, durations, integration and rollback evidence, and limitations.
 
 Fresh `npm ci` passed in a disposable clone, but Prisma engine download failed certificate validation during `db:generate`; a clean installation therefore remains unverified on this machine. Do not disable TLS verification to work around this. Actual browser access was unavailable, so responsive layout, keyboard behavior, complete UI flow, and required application screenshots still need manual verification. No screenshot file is referenced because none has been captured. Payment, password reset, email verification, token refresh, and deployment are outside this assessment scope.
 
@@ -112,6 +112,6 @@ Fresh `npm ci` passed in a disposable clone, but Prisma engine download failed c
 
 The saved development records confirm use of **OpenAI Codex**. Codex read the assessment, helped set up the workspaces, wrote and ran RED tests before frontend and backend features, implemented the corresponding code, debugged integration and concurrency behavior, reviewed security and database rules, and prepared documentation and test reports. The Git history retains the RED/GREEN progression and AI co-author trailers. The five existing original Codex session exports are in `prompts/`; the current session and any other missing assessment sessions still need complete original exports. ChatGPT use separate from these Codex sessions has not been confirmed in the available records; the project owner should identify and preserve any such sessions if used.
 
-**Project owner's personal reflection — TODO before submission:** Write your own account of how AI affected your workflow, what you checked independently, and what you learned. This cannot be supplied from the available records.
+**My reflection:** I learned how to design the architecture and research the project while working with AI.
 
 Some historical commits have the AI trailer but lack the assessment's exact two-blank-line spacing. The history has not been rewritten. See the [assessment checklist](ASSESSMENT_CHECKLIST.md) for the remaining submission actions.

@@ -1,6 +1,29 @@
 # Evently final test report
 
-Executed 13 December 2026 (Asia/Kolkata) against committed revision `22630f9`, before this documentation update. Node.js `v22.17.1`; PostgreSQL server `17.12`. Tests use Vitest, Testing Library, Supertest, Prisma, and isolated `evently_test`. The full browser workflow and screenshots were not verified.
+## Phase B11 verification
+
+Executed 13 December 2026 (Asia/Kolkata) against committed revision `2befddd`, before the B11 documentation update. Tests use Vitest, Testing Library, Supertest, Prisma, and isolated PostgreSQL `evently_test`. The most recently measured runtime versions were Node.js `v22.17.1` and PostgreSQL server `17.12` in B10. No production source changed in B11.
+
+| Check | Actual B11 result | Duration |
+| --- | --- | --- |
+| `npm test` | Frontend 26 files, 177 passed; backend 11 files, 165 passed; 0 failed or skipped | 81.83 s command; frontend Vitest 46.41 s, backend 28.63 s |
+| `npm run test:coverage` | Frontend 177 passed; backend 165 passed; 0 failed or skipped | 166.40 s command; frontend Vitest 115.39 s, backend 41.37 s |
+| `npm run typecheck` | Both workspaces passed | 24.45 s |
+| `npm run lint` | Both workspaces passed | 25.71 s |
+| `npm run build` | Both production builds passed | 29.45 s |
+| `npm run db:validate -w backend` | Prisma schema valid | 9.67 s |
+| Four critical PostgreSQL concurrency files, repeated three times | 61/61 tests passed in each run; 0 failed or skipped | Vitest 15.98 s, 15.05 s, 15.89 s; commands 20.51 s, 19.23 s, 20.41 s |
+
+| B11 all-files coverage | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: |
+| Frontend | 94.09% | 92.95% | 94.48% | 94.09% |
+| Backend | 86.06% | 90.96% | 91.30% | 86.06% |
+
+The PostgreSQL route and HTTP workflow suites passed again, covering all eleven mandatory endpoints, authorization, booking/cancellation inventory, and persistence through a second connection. The repeated concurrency files include booking and cancellation rollback, competing final-seat bookings, concurrent cancellation, and mixed inventory operations. A read-only check after the B11 runs found zero users, events, and bookings in the isolated test database. B11 did not perform a new live-service workflow; that B10 result is recorded below. The browser host and native UI pipe were unavailable again in B11, so desktop/mobile rendering, keyboard behavior, the full browser workflow, and actual screenshots remain unverified. The B10 clean-install certificate failure also remains unresolved.
+
+## Phase B10 baseline
+
+Executed 13 December 2026 (Asia/Kolkata) against committed revision `22630f9`, before its documentation update. Node.js `v22.17.1`; PostgreSQL server `17.12`. The full browser workflow and screenshots were not verified.
 
 | Check | Command | Result | Duration |
 | --- | --- | --- | --- |

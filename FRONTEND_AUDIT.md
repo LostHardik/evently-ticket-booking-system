@@ -1,12 +1,14 @@
 # Frontend readiness audit (Phase F7)
 
+> Historical snapshot from Phase F7. Statements such as "currently" and "future integration work" below describe the project at that phase, before the backend and frontend integration were implemented. For the present submission status, see [ASSESSMENT_CHECKLIST.md](ASSESSMENT_CHECKLIST.md) and [TEST_REPORT.md](TEST_REPORT.md). The earlier audit and its later local additions are retained as development history.
+
 The React interface is implemented and behavior tested with supplied data and callbacks. The running application has no authentication, event, or booking API connection. Only `GET /api/health` exists in the Express backend. Every endpoint below is required future integration work, not a claim that it currently works. The assessment names routes and selected request examples but does not specify most response schemas; the frontend shapes are adapter contracts to reconcile during backend work.
 
 | Feature | Implementation and test status | Required backend route | Expected request | Expected response and integration work | Known issue |
 | --- | --- | --- | --- | --- | --- |
 | Registration | Form, validation, loading and error UI; tested | `POST /api/auth/register` | `{ name, email, password }` | Define registration response and error mapping; connect page | Page currently reports service unavailable; account/role contract unspecified |
 | Login | Form, validation, loading and error UI; tested | `POST /api/auth/login` | `{ email, password }` | Define token and user role response, secure session handling, consume safe `returnTo` | Page currently reports service unavailable; `returnTo` is not consumed |
-| Homepage | Responsive header, navigation and empty service state; tested | `GET /api/events` | No body; upcoming list | Supply `EventState.ready` with mapped events | No live event data; Admin button opens a data-free read-only preview |
+| Homepage | Responsive header, navigation, card-to-details booking action and empty service state; tested | `GET /api/events` | No body; upcoming list | Supply `EventState.ready` with mapped events | No live event data; Admin button opens a data-free read-only preview |
 | Event listing | Cards, statuses, empty/loading/error states; tested | `GET /api/events` | No body | Map event records to `Event[]` | Assessment route lists upcoming events only; admin needs a complete listing |
 | Search and filters | Name, venue, category, UTC date and INR price filters on supplied collection; tested | `GET /api/events/search` | Query for name, venue, category, date range, price range (names to agree) | Map server results and errors; decide whether to retain local filtering | Current filters run locally; backend query parameter names are unspecified |
 | Event details | Direct route resolution from supplied collection; tested | **Assessment omits `GET /api/events/:id`** | Event ID in path | Add a read endpoint or a route-level loader able to fetch one event | Refresh or deep link cannot resolve an event outside the supplied collection |
@@ -27,3 +29,11 @@ The React interface is implemented and behavior tested with supplied data and ca
 - The read-only `/admin-preview` route uses no supplied identity or event records and exposes no management actions. Actual management routes remain under `/admin` access control.
 - For delete with existing bookings, choose and document a server policy (for example reject with a conflict); the assessment leaves this unspecified. The UI displays the server's decision and does not promise refunds or automatic cancellation.
 - The frontend test suite exercises supplied callbacks and fixtures. No backend integration or end-to-end tests can pass until the API, database and authentication are implemented. Exact original AI conversation exports still need to be added to `prompts/` by the project owner.
+
+## Assessment completion gaps
+
+- The Express app currently implements only `GET /api/health`. Registration, login, public event listing and search, administrator event mutations, booking, personal history, and cancellation endpoints remain to be built.
+- PostgreSQL tables and migrations for users, unique event codes, events, and bookings are absent. The server still needs password hashing, JWT verification, administrator authorization, ownership checks, and transactional seat changes for booking, cancellation, and seat additions.
+- The frontend needs an API adapter and session state at the app entry point. Presently it renders service-unavailable states; supplied callbacks in tests demonstrate interface behavior but do not persist data.
+- The assessment asks for application screenshots and complete AI conversation exports in `prompts/`. Neither artifact is present. [TEST_REPORT.md](TEST_REPORT.md) exists and records frontend checks.
+- The repository has no unused tracked implementation files identified in this audit. The small components, tests, backend starter, documentation, and configuration each have current or planned use, so none were removed.
