@@ -11,11 +11,8 @@ function validDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return null
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return null
-  const [year, month, day, hour, minute, second] = [date.getUTCFullYear(), date.getUTCMonth() + 1,
-    date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()]
-  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})/.exec(value)!
-  if ([year, month, day, hour, minute, second].some((part, index) => part !== Number(match[index + 1]))) return null
-  return date
+  // Reject impossible dates that JavaScript normalizes into the next month.
+  return date.toISOString().slice(0, 19) === value.slice(0, 19) ? date : null
 }
 
 function details(body: unknown, creating: boolean): (EventFields & { availableSeats?: number }) | null {
@@ -106,6 +103,28 @@ async function listEvents(database: PrismaClient, where: Prisma.EventWhereInput)
   return { events: events.map(publicEvent) }
 }
 
+function positiveQuantity(body: unknown, field: 'tickets' | 'seats'): number | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1) return null
+  const quantity = (body as Record<string, unknown>)[field]
+  return typeof quantity === 'number' && Number.isInteger(quantity) && quantity >= 1 && quantity <= maxInteger
+    ? quantity : null
+}
+
+async function deleteEvent(database: PrismaClient, id: string): Promise<boolean> {
+  const where = { id, deletedAt: null }
+  try {
+    await database.event.delete({ where })
+    return true
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) throw error
+    if (error.code === 'P2025') return false
+    if (error.code !== 'P2003') throw error
+    // A booking references this event. Preserve the row for history and cancellation.
+    const hidden = await database.event.updateMany({ where, data: { deletedAt: new Date() } })
+    return hidden.count === 1
+  }
+}
+
 export function registerEventRoutes(application: Express, database: PrismaClient): void {
   application.get('/api/admin/events', authenticate(database), requireAdmin, async (_request, response, next) => {
     try { response.json(await listEvents(database, {})) } catch (error) { next(error) }
@@ -187,34 +206,16 @@ export function registerEventRoutes(application: Express, database: PrismaClient
 
   application.delete('/api/events/:id', authenticate(database), requireAdmin, async (request, response, next) => {
     try {
-      await database.event.delete({ where: { id: request.params.id, deletedAt: null } })
-      response.status(204).send()
+      if (await deleteEvent(database, request.params.id)) response.status(204).send()
+      else response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (error.code === 'P2003') {
-          try {
-            const hidden = await database.event.updateMany({
-              where: { id: request.params.id, deletedAt: null }, data: { deletedAt: new Date() },
-            })
-            if (hidden.count === 1) response.status(204).send()
-            else response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
-          } catch (updateError) { next(updateError) }
-          return
-        }
-        if (error.code === 'P2025') {
-          response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Event not found.' } })
-          return
-        }
-      }
       next(error)
     }
   })
 
   application.post('/api/events/:id/book', authenticate(database), async (request, response, next) => {
-    const body = request.body as Record<string, unknown> | undefined
-    const tickets = body?.tickets
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1
-      || typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1 || tickets > maxInteger) {
+    const tickets = positiveQuantity(request.body, 'tickets')
+    if (tickets === null) {
       response.status(400).json({ error: { code: 'INVALID_TICKETS', message: 'Tickets must be a positive whole number.' } })
       return
     }
@@ -268,10 +269,8 @@ export function registerEventRoutes(application: Express, database: PrismaClient
   })
 
   application.post('/api/events/:id/add-seats', authenticate(database), requireAdmin, async (request, response, next) => {
-    const body = request.body as Record<string, unknown> | undefined
-    const seats = body?.seats
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1
-      || typeof seats !== 'number' || !Number.isInteger(seats) || seats < 1 || seats > maxInteger) {
+    const seats = positiveQuantity(request.body, 'seats')
+    if (seats === null) {
       response.status(400).json({ error: { code: 'INVALID_SEATS', message: 'Seats must be a positive whole number.' } })
       return
     }
