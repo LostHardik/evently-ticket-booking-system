@@ -1,0 +1,2 @@
+# Keep original AI exports byte-for-byte on Windows and Unix checkouts.
+prompts/** -text
