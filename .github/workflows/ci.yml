@@ -1,0 +1,109 @@
+name: Evently CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: .
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Test with coverage
+        run: npm run test:coverage
+      - name: Build
+        run: npm run build
+      - name: Upload frontend coverage
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: warn
+
+  backend:
+    name: Backend verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://evently_ci:evently_ci_password@localhost:5432/evently?schema=public
+      TEST_DATABASE_URL: postgresql://evently_ci:evently_ci_password@localhost:5432/evently_test?schema=public
+      JWT_SECRET: evently-ci-only-jwt-secret-at-least-32-bytes
+      JWT_EXPIRES_IN: 1h
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: evently_ci
+          POSTGRES_PASSWORD: evently_ci_password
+          POSTGRES_DB: evently
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evently_ci -d evently"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: .
+      - name: Create isolated test database
+        run: psql -h localhost -U evently_ci -d evently -c 'CREATE DATABASE evently_test;'
+        env:
+          PGPASSWORD: evently_ci_password
+      - name: Generate Prisma client
+        run: npm run db:generate
+      - name: Validate Prisma schema
+        run: npm run db:validate
+      - name: Apply development migrations
+        run: npm run db:migrate:deploy
+      - name: Apply test migrations
+        run: npm run db:migrate:test
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Test with coverage
+        run: npm run test:coverage
+      - name: Build
+        run: npm run build
+      - name: Upload backend coverage
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          if-no-files-found: warn
