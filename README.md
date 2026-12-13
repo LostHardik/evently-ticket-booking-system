@@ -56,6 +56,12 @@ npm run db:migrate:test -w backend
 
 The test migration command rejects a URL that is not a separate PostgreSQL `_test` database. Do not run destructive tests against the development database.
 
+## Continuous Integration
+
+The [Evently CI workflow](.github/workflows/ci.yml) runs on pushes to `master`, pull requests targeting `master`, and manual dispatch. Its independent frontend and backend jobs use Node.js 22 and the root npm lockfile. The frontend job lints, type checks, runs component tests with coverage, and builds. The backend job starts a temporary PostgreSQL 17 service, creates separate `evently` and `evently_test` databases, generates Prisma, applies the committed migrations, lints, type checks, runs PostgreSQL integration and concurrency tests with coverage, and builds. Both jobs upload their coverage directories as `frontend-coverage` and `backend-coverage` artifacts.
+
+After the repository is published, open its **Actions** tab, select **Evently CI**, and inspect the run, job logs, and coverage artifacts. You can also choose **Run workflow** there. The workflow has only been checked locally; no GitHub Actions run has occurred yet.
+
 Start the services in two terminals:
 
 ```powershell
@@ -124,7 +130,7 @@ A later clean-clone verification passed lockfile installation with install scrip
 
 ## My AI Usage
 
-The saved development records confirm use of **OpenAI Codex**. Codex read the assessment, helped set up the workspaces, wrote and ran RED tests before frontend and backend features, implemented the corresponding code, debugged integration and concurrency behavior, reviewed security and database rules, and prepared documentation and test reports. The Git history retains the RED/GREEN progression and AI co-author trailers. The five existing original Codex session exports are in `prompts/`; the current session and any other missing assessment sessions still need complete original exports. ChatGPT use separate from these Codex sessions has not been confirmed in the available records; the project owner should identify and preserve any such sessions if used.
+The saved development records confirm use of **OpenAI Codex**. Codex read the assessment, helped set up the workspaces, wrote and ran RED tests before frontend and backend features, implemented the corresponding code, debugged integration and concurrency behavior, reviewed security and database rules, configured the GitHub Actions CI workflow, and prepared documentation and test reports. The Git history retains the RED/GREEN progression and AI co-author trailers. The five existing original Codex session exports are in `prompts/`; the current session and any other missing assessment sessions still need complete original exports. ChatGPT use separate from these Codex sessions has not been confirmed in the available records; the project owner should identify and preserve any such sessions if used.
 
 **My reflection:** I learned how to design the architecture and research the project while working with AI.
 

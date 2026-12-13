@@ -1,5 +1,21 @@
 # Evently final test report
 
+## Phase B12 local CI verification (13 December 2026)
+
+The new `.github/workflows/ci.yml` has not run on GitHub. Locally, a root `npm ci` passed after stopping the running Vite process, which had locked a Windows native module during the first attempt. Prisma client generation passed using `NODE_OPTIONS=--use-system-ca`; the initial ordinary generation attempt failed Windows certificate verification. Prisma validation passed, and migration deployment found no pending migrations in either the development `evently` or isolated `evently_test` databases. The workflow YAML parsed locally with PyYAML; this does not execute GitHub Actions.
+
+| Check | Actual local result |
+| --- | --- |
+| Frontend coverage suite | 26 files, 178 passed, 0 failed or skipped; 94.09% statements/lines, 92.81% branches, 94.48% functions |
+| Backend coverage suite | 11 files, 165 passed, 0 failed or skipped; 86.04% statements/lines, 90.46% branches, 91.30% functions |
+| Frontend and backend lint | Both passed |
+| Frontend and backend type checks | Both passed |
+| Frontend and backend production builds | Both passed |
+| Coverage report paths | `frontend/coverage/index.html` and `backend/coverage/index.html` exist locally |
+| GitHub Actions | NOT RUN; repository has no remote |
+
+The backend coverage run includes PostgreSQL booking, cancellation, rollback, and inventory concurrency tests against `evently_test`. The workflow uses disposable PostgreSQL service credentials and creates `evently_test` separately; the local commands retained the existing ignored database configuration.
+
 ## Booked-event deletion follow-up (13 December 2026)
 
 The administrator deletion change was tested against the isolated `evently_test` PostgreSQL database. The backend first failed the new booked-event cases (2 failures), and the frontend first failed the new confirmation-copy case (1 failure). After implementation, the targeted backend suites passed 26/26 and targeted frontend suite passed 4/4. The full rerun passed 165/165 backend tests and 178/178 frontend tests, with zero failures or skips. Frontend and backend type checks, lint, production builds, and Prisma schema validation passed. The new migration was applied successfully to both `evently_test` and the development `evently` database. A concurrent first attempt at the full backend suite had setup timeouts under simultaneous test/build load; it was stopped and rerun alone, when all 165 tests passed. Coverage was not rerun for this follow-up, so the percentages below remain the earlier B11 measurements.
