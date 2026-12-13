@@ -19,6 +19,13 @@ function renderWithRouter(element: ReactElement) {
 }
 
 describe('EventCard', () => {
+  it.each([['Music', 'concert'], [' theatre ', 'theatre'], ['Unlisted', 'venue']])(
+    'shows a local decorative cover for %s', (category, cover) => {
+      renderWithRouter(<EventCard event={{ ...event, category }} now={now} />)
+      const photo = screen.getByRole('presentation')
+      expect(photo).toHaveAttribute('src', `/events/${cover}.webp`)
+      expect(photo).toHaveAttribute('alt', '')
+    })
   it('disables an open card when the event starts without a page refresh', () => {
     vi.useFakeTimers()
     try {
