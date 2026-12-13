@@ -61,6 +61,8 @@ Enter a name, unused email and password of at least eight characters and at most
 
 Run `npm run dev:api` and `npm run dev` in separate terminals at the root. Open [Evently](http://localhost:5173) and check [API health](http://localhost:5000/api/health). The health endpoint checks HTTP availability only.
 
+If Vite switches ports, open the local URL it prints. With `NODE_ENV=development`, the API also accepts HTTP origins on `localhost` and `127.0.0.1` for the ports in `DEV_FRONTEND_PORTS=5173,5174,5175`. Add both settings to older `backend/.env` files and restart the API. In production, set `NODE_ENV=production` and `FRONTEND_ORIGIN` to the exact deployed frontend origin. The API ignores the development port list in production.
+
 Sign in with the administrator account and open **Admin → Manage Events → Create event**. Choose a future UTC time and positive seat count. Log out from the customer site, register a different account at `/register`, and sign in to book. **My Bookings** displays the server-confirmed result. Reloading the browser clears the in-memory access token. Sign in again to resume a protected route.
 
 ### Optional demo access
