@@ -21,7 +21,7 @@ Audited 13 December 2026 against the four-page original Incubyte assessment. Pha
 | Input validation, SQL injection resistance, safe errors and CORS | PASS | Route tests cover invalid fields; Prisma parameterizes queries except fixed internal SQL in tests/migrations; Express returns generic 500 without stack trace; CORS was checked with the configured origin in the live HTTP run. |
 | Clean code/static quality | PASS | Frontend and backend TypeScript checks and ESLint passed; package manifests and production source were reviewed for unused imports, fake auth, debug output and unnecessary runtime dependencies. No stable production code was rewritten without a defect. |
 | Historical secret scan | NOT VERIFIED | Full Git patch scan found no tracked actual `.env` or obvious private key/token. Three original prompt exports contain credential-like local PostgreSQL example URLs; whether those credentials were ever live is unverified. The active conversation contains a database credential. Review/redact permitted sensitive content and rotate affected credentials before publication. |
-| Fresh committed-source installation | NOT VERIFIED | Disposable clone `npm ci` passed. `prisma generate` failed on this machine because the Prisma engine download certificate could not be verified; the disposable clone/databases were removed. |
+| Fresh committed-source installation | PASS | A later clone of committed source passed `npm ci --ignore-scripts`, explicit Prisma generation with Windows' trusted CA, migrations on two new disposable databases, full tests, production builds, and startup of both services. The first ordinary install attempt and an incorrectly configured CORS test run are documented in `TEST_REPORT.md`. |
 | Actual frontend/API startup and database restart persistence | PASS | B10 started Vite and the built API against `evently_test`, completed the customer/admin HTTP workflow, restarted the API, and confirmed event and booking history persistence. Fixtures were removed. |
 | Tests, coverage, typecheck, lint, build, Prisma validation | PASS | B11 rerun: 177 frontend and 165 backend tests passed; coverage and all listed static/build commands passed; 61 concurrency tests passed on each of three runs. Test database was empty afterward. See test report. |
 | README and measured test report | PASS | Root `README.md` documents setup, architecture, API, rules, limitations, and `My AI Usage`; `TEST_REPORT.md` records measured B10 results. |
@@ -52,10 +52,9 @@ All event and booking routes require a JWT. The customer-facing event reads allo
 
 ## Submission actions
 
-1. Resolve the local certificate trust issue and repeat clean install/migrations/startup without weakening TLS verification.
-2. Run the application in a browser, follow the manual workflow in `TEST_REPORT.md`, capture real desktop/mobile screenshots, and link only files that exist.
-3. Export the active complete original AI session and any other missing assessment session into `prompts/`. Redact only permitted sensitive data; rotate any credential exposed in a conversation before publication.
-4. Confirm assessment receipt time and repository provenance. Decide whether to request an approved Git history repair for the 81 spacing violations; do not rewrite history without approval.
-5. Re-run checks after any changes, then obtain approval before creating a Git bundle or publishing to GitHub.
+1. Run the application in a browser, follow the manual workflow in `TEST_REPORT.md`, capture real desktop/mobile screenshots, and link only files that exist.
+2. Export the active complete original AI session and any other missing assessment session into `prompts/`. Redact only permitted sensitive data; rotate any credential exposed in a conversation before publication.
+3. Confirm assessment receipt time and repository provenance. Decide whether to request an approved Git history repair for the 81 spacing violations; do not rewrite history without approval.
+4. Re-run checks after any changes, then obtain approval before creating a Git bundle or publishing to GitHub.
 
 The historical content scan flagged credential-like local PostgreSQL URLs in three original exports: `prompts/rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl`, `prompts/rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl`, and `prompts/rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl`. They may be examples; whether any value was live is unverified. No value is reproduced here. The active conversation also contains a database credential, so publication must wait for review and rotation. History was not rewritten.

@@ -31,6 +31,16 @@ Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env.local
 ```
 
+If Prisma's download fails certificate validation on Windows, keep TLS verification enabled and use the system trusted CA for this terminal. The following alternative was verified from a clean committed-source clone:
+
+```powershell
+$env:NODE_OPTIONS = '--use-system-ca'
+npm ci --ignore-scripts
+npm run db:generate -w backend
+```
+
+Continue with the migrations below. The explicit generate step replaces Prisma's skipped install script; the clean-clone tests and builds passed with this sequence.
+
 Set `DATABASE_URL` and `TEST_DATABASE_URL` in ignored `backend/.env` to different PostgreSQL databases ending in `evently` and `evently_test`. Example form: `postgresql://USER:PASSWORD@localhost:5432/evently?schema=public`. Set `JWT_SECRET` to a random secret of at least 32 bytes. Generate one with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. `JWT_EXPIRES_IN=1h`, `PORT=5000`, and `FRONTEND_ORIGIN=http://localhost:5173` are the documented defaults. Do not commit real credentials.
 
 Set only the public API origin in ignored `frontend/.env.local`: `VITE_API_BASE_URL=http://localhost:5000`. The frontend must never receive database URLs or the JWT secret. If you use a different frontend port, also set `FRONTEND_ORIGIN` to that exact origin.
@@ -106,7 +116,7 @@ npm run build
 
 On 13 December 2026, Phase B11 reran 177 frontend and 165 backend tests successfully. Frontend coverage was 94.09% statements/lines, 92.95% branches, and 94.48% functions; backend coverage was 86.06% statements/lines, 90.96% branches, and 91.30% functions. Type checks, lint, builds, and Prisma validation passed. Four concurrency test files passed 61/61 tests on each of three runs in B10; the B11 repeat is recorded in the [test report](TEST_REPORT.md), along with commands, durations, integration and rollback evidence, and limitations.
 
-Fresh `npm ci` passed in a disposable clone, but Prisma engine download failed certificate validation during `db:generate`; a clean installation therefore remains unverified on this machine. Do not disable TLS verification to work around this. Actual browser access was unavailable, so responsive layout, keyboard behavior, complete UI flow, and required application screenshots still need manual verification. No screenshot file is referenced because none has been captured. Payment, password reset, email verification, token refresh, and deployment are outside this assessment scope.
+A later clean-clone verification passed lockfile installation with install scripts skipped, explicit Prisma generation using the Windows trusted CA, both migrations, all tests, production builds, and startup of the built API and Vite. Actual browser access was unavailable, so responsive layout, keyboard behavior, complete UI flow, and required application screenshots still need manual verification. No screenshot file is referenced because none has been captured. Payment, password reset, email verification, token refresh, and deployment are outside this assessment scope.
 
 ## My AI Usage
 
