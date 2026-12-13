@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ApiError } from '../../api'
 import { useOptionalAuth } from '../auth/AuthContext'
 import EventDiscovery, { type EventState } from '../events/EventDiscovery'
@@ -8,6 +9,10 @@ import CustomerLayout from './CustomerLayout'
 
 export default function HomePage({ eventState }: { eventState?: EventState }) {
   const auth = useOptionalAuth()
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#upcoming-events') document.getElementById('upcoming-events')?.scrollIntoView?.()
+  }, [hash])
   const [filters, setFilters] = useState<EventFilters>(emptyFilters)
   const [liveState, setLiveState] = useState<EventState>({ status: 'loading' })
   const [allEvents, setAllEvents] = useState<Event[] | null>(null)

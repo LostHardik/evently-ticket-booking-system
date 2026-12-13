@@ -30,7 +30,9 @@ export default function CustomerLayout({ children, search, onSearchChange }: Cus
 
     <nav className="customer-nav" aria-label="Customer navigation">
       <div className="customer-container">
-        <a href={pathname === '/' ? '#upcoming-events' : '/#upcoming-events'}>Explore Events</a>
+        {pathname === '/'
+          ? <a href="#upcoming-events">Explore Events</a>
+          : <Link to="/#upcoming-events">Explore Events</Link>}
         <Link to="/my-bookings">My Bookings</Link>
       </div>
     </nav>

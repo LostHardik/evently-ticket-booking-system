@@ -1,3 +1,4 @@
+import { useEventClock } from './useEventClock'
 import { Link, useParams } from 'react-router-dom'
 import CustomerLayout from '../home/CustomerLayout'
 import BookingPanel from '../bookings/BookingPanel'
@@ -15,6 +16,8 @@ export default function EventDetailsPage({ eventState, authStatus, onBook }: Eve
   const { eventId } = useParams()
   const event = eventState.status === 'ready' ? eventState.events.find((item) => item.id === eventId) : undefined
 
+  const now = useEventClock(event ? [event.dateTime] : [])
+
   return <CustomerLayout>
     <section className="event-details-page customer-container" aria-label="Event details">
       <Link className="back-to-events" to="/">← Back to events</Link>
@@ -24,7 +27,7 @@ export default function EventDetailsPage({ eventState, authStatus, onBook }: Eve
       {eventState.status === 'ready' && !event && <div className="details-message"><h1>Event not found</h1><p>This event is not in the available event collection.</p></div>}
       {event && <div className="event-details-layout">
         <div className="event-information">
-          <div className="event-information-top"><span className="event-category">{event.category}</span><span className="event-status">{getAvailability(event).status}</span></div>
+          <div className="event-information-top"><span className="event-category">{event.category}</span><span className="event-status">{getAvailability(event, now).status}</span></div>
           <h1>{event.name}</h1>
           <dl className="event-details">
             <div><dt>Event code</dt><dd>{event.eventCode}</dd></div>
@@ -34,7 +37,7 @@ export default function EventDetailsPage({ eventState, authStatus, onBook }: Eve
             <div><dt>Seats</dt><dd>{event.availableSeats} seats available</dd></div>
           </dl>
         </div>
-        <BookingPanel key={event.id} event={event} authStatus={authStatus} onSubmit={onBook} />
+        <BookingPanel key={event.id} event={event} now={now} authStatus={authStatus} onSubmit={onBook} />
       </div>}
     </section>
   </CustomerLayout>

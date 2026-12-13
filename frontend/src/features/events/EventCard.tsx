@@ -1,3 +1,4 @@
+import { useEventClock } from './useEventClock'
 import { Link } from 'react-router-dom'
 import { formatEventDate, formatPrice, getAvailability } from './eventPresentation'
 import type { Event } from './event.types'
@@ -8,8 +9,8 @@ interface EventCardProps {
   onBook?: (event: Event) => void
 }
 
-export default function EventCard({ event, now = new Date(), onBook }: EventCardProps) {
-  const availability = getAvailability(event, now)
+export default function EventCard({ event, now, onBook }: EventCardProps) {
+  const availability = getAvailability(event, useEventClock([event.dateTime], now))
 
   return <article className="event-card" aria-label={event.name}>
     <div className="event-card-top">

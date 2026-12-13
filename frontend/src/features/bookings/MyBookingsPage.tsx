@@ -1,3 +1,4 @@
+import { useEventClock } from '../events/useEventClock'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CustomerLayout from '../home/CustomerLayout'
@@ -44,7 +45,7 @@ function BookingCard({ booking, canCancel, onSelect }: { booking: BookingRecord,
   </article>
 }
 
-export default function MyBookingsPage({ authStatus = 'unavailable', bookingState, onCancel, now = new Date(), getNow }: MyBookingsPageProps) {
+export default function MyBookingsPage({ authStatus = 'unavailable', bookingState, onCancel, now: fixedTime, getNow }: MyBookingsPageProps) {
   const [filter, setFilter] = useState<BookingFilter>('all')
   const [selected, setSelected] = useState<BookingRecord | null>(null)
   const [updated, setUpdated] = useState<Record<string, BookingRecord>>({})
@@ -54,6 +55,8 @@ export default function MyBookingsPage({ authStatus = 'unavailable', bookingStat
   const pendingGuard = useRef(false)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const availableBookings = bookingState.status === 'available' ? bookingState.bookings.map(booking => updated[booking.id] ?? booking) : []
+
+  const now = useEventClock(availableBookings.map(booking => booking.eventDateTime), fixedTime)
 
   function closeDialog() {
     if (pendingGuard.current) return
