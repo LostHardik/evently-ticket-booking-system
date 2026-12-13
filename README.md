@@ -63,6 +63,18 @@ Run `npm run dev:api` and `npm run dev` in separate terminals at the root. Open 
 
 Sign in with the administrator account and open **Admin → Manage Events → Create event**. Choose a future UTC time and positive seat count. Log out from the customer site, register a different account at `/register`, and sign in to book. **My Bookings** displays the server-confirmed result. Reloading the browser clears the in-memory access token. Sign in again to resume a protected route.
 
+### Optional demo access
+
+After preparing PostgreSQL, run `npm run demo:setup -w backend` from the repository root. This applies the existing migrations to a separate `evently_demo` schema in the configured database. The database role needs permission to create that schema. Setup adds two passwordless demo identities and nine future events, including limited availability and sold-out examples.
+
+Set `DEMO_ENABLED=true` in `backend/.env` and `VITE_ENABLE_DEMO=true` in `frontend/.env.local`. Restart both servers or rebuild the frontend after changing its flag. Open [Sign in](http://localhost:5173/login), then select **Demo User** to browse and book or **Demo Admin** to manage the sample events. To switch roles, return to the customer site, log out and open Sign in again.
+
+Anyone with access to the demo can change its shared events and bookings. Use fictional data only. Demo tokens are scoped to `/demo/api`. Regular accounts and inventory stay in the application schema. Leave both flags off when the demo is not needed.
+
+Running setup again preserves bookings and skips existing event codes. To **clear all demo events and bookings** and reseed with fresh dates, run `npm run demo:setup -w backend -- --reset`. This command is for the demo schema only.
+
+Event covers are stored locally in [frontend/public/events](frontend/public/events/). Categories select the photograph, with a venue image for unlisted categories. See the [photo sources](docs/event-photos.md).
+
 ## Screenshots
 
 Captured in Chrome using a disposable PostgreSQL database and test accounts. Select any image to view it at full size.

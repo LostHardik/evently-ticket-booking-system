@@ -2,7 +2,20 @@
 
 13 December 2026, Asia/Kolkata. Windows, Node.js 22.17.1, npm 10.9.2, PostgreSQL 17.12, Prisma 6.19.0, Vitest 3.2.7 and Chrome 158.0.8127.108. Baseline `4d2e3f5` ran in the working checkout. The coverage audit at `aa62ad3` ran in a separate local Git clone.
 
-## Frontend polish verification
+## Demo access and event covers
+
+The latest coverage run passed **359 tests in 38 files** with no failures or skips. Both workspaces passed lint, type checking and production builds.
+
+| Suite | Files | Passed | Seconds | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frontend | 26 | 189 | 228.36 | 94.96% | 93.06% | 94.85% | 94.96% |
+| Backend | 12 | 170 | 70.07 | 84.61% | 90.29% | 89.65% | 84.61% |
+
+The first focused run failed three demo API tests and five frontend tests. The passing tests cover both login paths, token isolation, role checks, repeat seeding, reset, rejection of the regular schema and category image fallback. Tests used a separate PostgreSQL test database.
+
+Headless Chrome verified both demo logins, nine upcoming events, the sold-out control, filtering, booking, cancellation and administrator seat additions. Checks at 375, 768 and 1440 CSS pixels found no page overflow. Hover zoom was present with standard settings and absent with reduced motion. The eight README images were refreshed from these demo flows.
+
+## Earlier frontend polish verification
 
 Six of 37 focused tests failed at `fe53f3b` before the navigation and form accessibility fixes. All 37 passed at `0654682`. The full frontend run passed **183 tests in 26 files** in 103.74 seconds. Frontend lint, type checking and the production build passed. The coverage figures below predate this UI pass.
 
