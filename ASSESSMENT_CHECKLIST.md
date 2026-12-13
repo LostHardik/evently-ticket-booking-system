@@ -20,10 +20,10 @@ All eleven API routes and the core customer and administrator flows passed. The 
 | Original work | NOT VERIFIED | Project history is consistent with the kata. Independent proof of every source's authorship is unavailable. |
 | README, setup, screenshots, test report | PASS | N and O. Linked local images and test evidence. |
 | My AI Usage, tools, contributions and reflection | PASS | README records owner-confirmed use of ChatGPT, one Claude prompt and Codex, plus the owner's reflection. Claude's precise contribution is still unverified. |
-| AI credit on every assisted commit with prescribed spacing | FAIL | Q. Historical spacing and missing cross-tool attribution remain unresolved. |
+| AI credit on every assisted commit with prescribed spacing | FAIL | [Section Q](#q-co-authorship) identifies 83 spacing exceptions. Attribution to additional tools cannot be verified for every commit. |
 | Every original AI conversation or allowed share link | FAIL | R. Five complete Codex files, one unverified ChatGPT link, active Codex session and Claude conversation outstanding. |
 | Ability to explain AI use in interview | NOT VERIFIED | The owner must speak to their decisions and checks. |
-| Public repository link or Git bundle link | FAIL | No remote, public submission or bundle. Publication requires approval. |
+| Public repository link or Git bundle link | PASS | [Public repository](https://github.com/LostHardik/evently-ticket-booking-system). The GitHub submission option does not require a bundle. |
 
 ## C. Eleven API contracts
 
@@ -100,7 +100,7 @@ No direct dependencies were removed. The workspaces share hoisted tools through 
 | Shared development | typescript and vitest are declared in both workspaces. eslint, @eslint/js and typescript-eslint serve both lint configurations. eslint-plugin-react-hooks checks React code. @vitest/coverage-v8 is declared by the backend and used by both coverage scripts. |
 | Backend development | prisma generates the client and applies migrations. tsx runs development and provisioning. supertest exercises HTTP. @types/node, @types/cors, @types/express, @types/jsonwebtoken and @types/supertest provide compile-time bindings. |
 
-## K. Tracked structure
+## K. Tracked structure at the earlier local audit
 
 The following inventory groups files by directory. Source modules and their adjacent tests are required. The root scripts, lockfile, environment examples, build and test settings, test setup, schema and three migrations support reproducible use. Screenshots, README, test results and original conversations are submission evidence. The checklist, project rules and CI are supporting documentation and infrastructure.
 
@@ -268,7 +268,7 @@ Evently/
 
 </details>
 
-## L. Before and after
+## L. Before and after the earlier local audit
 
 | Metric | Baseline | Final |
 | --- | ---: | ---: |
@@ -285,7 +285,7 @@ Application counts use tracked files in both `src/` trees plus `frontend/index.h
 
 ## M. Tests and coverage
 
-**PASS.** Frontend 181/181 and backend 166/166. Statement and line coverage changed from 94.09% to 94.69% on the frontend and 86.04% to 86.09% on the backend. [Complete results](TEST_REPORT.md) include branches, functions, regressions and limitations. No disabled or skipped tests were observed. Clock-dependent discovery fixtures use controlled dates. Negative cases check both errors and unchanged database state.
+**PASS.** At `03caaaa`, GitHub Actions passed 196 frontend tests and 181 backend tests, with no failures or skips. Statement and line coverage was 94.88% for the frontend and 76.98% for the backend. The [test report](TEST_REPORT.md) includes per-job logs, branch and function coverage, deployment checks and previous measurements.
 
 ## N. Clean checkout
 
@@ -293,7 +293,7 @@ Application counts use tracked files in both `src/` trees plus `frontend/index.h
 
 ## O. README and screenshots
 
-**PASS.** [README](README.md) includes application purpose, local setup, administrator provisioning, commands, policy choices, eight Chrome images, the measured test report and the exact My AI Usage heading.
+**PASS.** The [README](README.md) includes application purpose, local setup, administrator provisioning, commands, policy choices, eight Chrome screenshots, two Edge cover previews, the measured test report and the exact My AI Usage heading.
 
 ## P. Git and TDD
 
@@ -301,7 +301,40 @@ The owner confirmed receiving the assessment on the night of 10 December 2026, p
 
 ## Q. Co-authorship
 
-**FAIL · P0.** All 138 baseline commits include OpenAI Codex. Only 55 had the requested two blank lines before the trailer. The other 83 include `f70f58a` and `afaeecf`. No baseline trailers credit ChatGPT or Claude. The owner confirmed ChatGPT assistance across the build and one Claude prompt. Its exact scope is unknown. Audit commits credit Codex and project-wide ChatGPT guidance. Reconcile past credit with the originals and seek evaluator guidance on immutable historical discrepancies.
+**Formatting exception.** This review covers all 170 commits from `d4a4936` through [`03caaaa`](https://github.com/LostHardik/evently-ticket-booking-system/commit/03caaaa7c9d7771a447036a3e63104949673d915). It counts blank lines before the first trailer in each message. The original history is unchanged.
+
+| Evidence | Count |
+| --- | ---: |
+| Commits with an OpenAI Codex trailer | 170 |
+| Of those, commits also crediting ChatGPT | 20 |
+| Commits crediting Claude | 0 |
+| Two blank lines before the first trailer, as requested | 87 |
+| One blank line before the first trailer | 83 |
+
+**Attribution clarification.** The author used ChatGPT throughout planning and development, including preparing prompts for Codex. The author also used Claude for one prompt. The available records do not establish which individual commits resulted from every ChatGPT interaction or the Claude prompt. The [AI usage disclosure](README.md#my-ai-usage) records these contributions without guessing which commits to credit.
+
+**Why the original messages remain.** The first commit has a spacing exception. Editing it would change the identifiers of every descendant and make the revised history diverge from the published commits referenced by the CI evidence. The exception list records the discrepancy. The two-line requirement remains unmet on these commits. Ask the assessor whether the original trailers and this disclosure are acceptable.
+
+<details>
+<summary>83 affected commits in chronological order</summary>
+
+```text
+d4a4936 e024fec 191042e 76a9ed3 bc4bb4f deb2ebd 8eef286 309c42b
+7723956 777ed7e 745f177 a69ef64 04c2571 cb4e672 0503918 f1720b7
+48c253f fdc3b17 12485bd 8eb55dc 0efb4ad f1dd227 a68e0ea 895aff6
+7a7265a fb4af14 63b3e2c b77c21e dbbdc94 02859c9 1600d58 9aebc1b
+fd164a5 bd5a9c0 dea0c7f 6ae44fd 1566828 32e9924 d5fedb0 33cdfb4
+671726b 1ad4c03 dc5c083 8aa78a6 ae8a5b4 4020397 e538f38 95bae3b
+80f6460 7984421 d977713 e19541e 81d4a35 1476545 8acb333 122d718
+05c1f4d 1601a13 d4ed700 6ad642f 1af52f9 ef5e829 5d6601a 0542c21
+9e5ff31 35bd3a6 0fd8978 ab47b66 7eb20e8 3188d6c 52b65d5 9704de0
+eb64d7e 54d69f6 b357bbf 49f3469 714545a 30ba17e e07bd9a e3a4288
+94c6cf6 f70f58a afaeecf
+```
+
+Inspect any original message with `git show -s --format=%B d4a4936`, replacing the example ID as needed. For a correctly spaced example, inspect `03caaaa`. Git's default message cleanup can collapse blank lines. Use `git commit --cleanup=verbatim` with a prepared message and verify the saved message after committing.
+
+</details>
 
 ## R. Original conversations
 
@@ -329,7 +362,7 @@ The review found example credentials, local paths and Git author information in 
 
 ## T. Optional work
 
-Hosted Actions execution is **NOT VERIFIED**. The workflow runs both coverage suites and PostgreSQL migrations on pushes and pull requests to master or manual dispatch. No deployment, redesign, broad tool upgrades or new application features were added.
+**PASS.** [GitHub Actions](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49114191596) passed both jobs. The [hosted application](https://evently-ticket-booking-system.vercel.app/login) passed three separate [deployment checks](TEST_REPORT.md#live-checks).
 
 ## U. Local audit changes
 
@@ -337,4 +370,4 @@ Hosted Actions execution is **NOT VERIFIED**. The workflow runs both coverage su
 
 ## V. Submission verdict
 
-**BLOCKED.** Complete the original AI records and resolve the attribution and sensitive-data review before publication or a private bundle. No submission has been made.
+**ACTION REQUIRED.** The repository is public and the application is live. Complete the conversation archive, check the remaining records for sensitive information and clarify the historical co-author exceptions with the assessor before submitting.

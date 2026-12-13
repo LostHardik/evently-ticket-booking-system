@@ -170,12 +170,12 @@ The frontend also uses `GET /api/events/:id` for detail links and `GET /api/admi
 
 ## Verification
 
-The [GitHub Actions run for `a888304`](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49110004629) passed **377 tests across 38 files** on 13 December 2026. Both workspaces also passed lint, type checking and production builds.
+The [GitHub Actions run for `03caaaa`](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49114191596) passed **377 tests across 38 files** on 13 December 2026. Both workspaces also passed lint, type checking and production builds.
 
 | Suite | Tests passed | Statements | Branches | Functions | Lines |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Frontend | 196 | 94.88% | 92.74% | 95.00% | 94.88% |
-| Backend | 181 | 84.51% | 89.62% | 87.09% | 84.51% |
+| Frontend | 196 | 94.88% | 92.71% | 95.00% | 94.88% |
+| Backend | 181 | 76.98% | 89.15% | 81.81% | 76.98% |
 
 The backend suite exercises concurrent bookings, cancellations, seat additions and transaction rollback against PostgreSQL. To run the checks locally, prepare the separate test database first, then run the following from the repository root.
 
@@ -187,7 +187,7 @@ npm run typecheck
 npm run build
 ```
 
-The coverage command runs both suites. The [earlier test report](TEST_REPORT.md) and [assessment audit](ASSESSMENT_CHECKLIST.md) document previous revisions. After building, `npm start` runs the compiled API. The static frontend in `frontend/dist/` needs a web server with an SPA fallback to `index.html`.
+The [test report](TEST_REPORT.md) explains the coverage change and records three separate live deployment checks. The [assessment audit](ASSESSMENT_CHECKLIST.md) maps requirements to evidence. After building, `npm start` runs the compiled API. The static frontend in `frontend/dist/` needs a web server with an SPA fallback to `index.html`.
 
 ## Continuous Integration
 
@@ -393,6 +393,6 @@ Overall, AI helped accelerate development and provided valuable technical guidan
 
 The [conversation archive](prompts/) contains five original [Codex sessions](prompts/Codex/) and [one ChatGPT share link](prompts/ChatGPT/shared-links.txt). The ChatGPT history still needs verification. The Claude conversation and the active Codex session are outstanding. Credentials must be redacted before sharing further records.
 
-The Git history includes AI co-author trailers. The [assessment audit](ASSESSMENT_CHECKLIST.md) notes gaps in historical attribution and trailer spacing. Codex also helped deploy the application to Vercel, configure Neon PostgreSQL and verify the live demo.
+Codex also helped deploy the application to Vercel, configure Neon PostgreSQL and verify the live demo. All 170 commits through `03caaaa` credit Codex. Of those, 83 have one blank line before the first co-author trailer where the assessment requested two. The [co-authorship audit](ASSESSMENT_CHECKLIST.md#q-co-authorship) identifies the affected commits and explains what can be verified about ChatGPT and Claude. The original commit messages remain intact.
 
 **My reflection** — I decided how the application should work and described the flow to AI. AI created the implementation, and I verified the result. Working this way helped me learn how to design the architecture and research the project.

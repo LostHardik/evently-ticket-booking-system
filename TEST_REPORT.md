@@ -1,10 +1,47 @@
 # Evently test report
 
-13 December 2026, Asia/Kolkata. Windows, Node.js 22.17.1, npm 10.9.2, PostgreSQL 17.12, Prisma 6.19.0, Vitest 3.2.7 and Chrome 158.0.8127.108. Baseline `4d2e3f5` ran in the working checkout. The coverage audit at `aa62ad3` ran in a separate local Git clone.
+## GitHub Actions · 13 December 2026
 
-## Demo access and event covers
+**377 tests passed across 38 files. No tests failed or were skipped.** These results come from [run 49114191596](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49114191596) on [commit `03caaaa`](https://github.com/LostHardik/evently-ticket-booking-system/commit/03caaaa7c9d7771a447036a3e63104949673d915). Both jobs passed lint, type checking and production builds.
 
-The latest coverage run passed **359 tests in 38 files** with no failures or skips. Both workspaces passed lint, type checking and production builds.
+| Suite and job log | Files | Passed | Vitest duration | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Frontend](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49114191596/job/151080602715) | 26 | 196 | 34.36 s | 94.88% | 92.71% | 95.00% | 94.88% |
+| [Backend](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49114191596/job/151080602469) | 12 | 181 | 17.46 s | 76.98% | 89.15% | 81.81% | 76.98% |
+
+The [workflow](.github/workflows/ci.yml) ran on Ubuntu 24.04 with Node.js 22.23.5, npm 10.9.9 and Vitest 3.2.7. Each job installed dependencies from the root lockfile and ran its workspace's coverage suite. The backend job generated Prisma Client, validated the schema and applied all four migrations to separate PostgreSQL 17 development and test databases.
+
+The 181 backend tests include 23 booking tests, 15 booking history and cancellation tests, 15 seat addition tests and 8 inventory audit tests. They exercise price snapshots, concurrent seat updates, cancellation ownership, rollback and events starting during a lock wait.
+
+### Reading the coverage change
+
+The [earlier CI run at `a888304`](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49110004629) also passed 377 tests. Backend line coverage fell from 84.51% to 76.98% after the deployment scripts entered the coverage report. Vitest recorded zero coverage for the 32 lines of `build-vercel.mjs` and the 49 lines of `check-deployment.mjs`. Both remain in the reported totals.
+
+### Live checks
+
+**3 of 3 passed** against [Evently on Vercel](https://evently-ticket-booking-system.vercel.app/). These checks ran separately from the 377 Vitest tests. They verified that a direct visit to the login route serves the compiled frontend without a localhost API address, that the health endpoint responds and the event list requires authentication, and that demo sign-in can read events while its token cannot read regular events. The checks did not create or cancel any bookings.
+
+### Reproduce the checks
+
+Follow the [local setup](README.md#run-locally) first. Use a dedicated test database ending in `_test`. Run the following in the repository root.
+
+```sh
+npm run lint
+npm run typecheck
+npm run test:coverage
+npm run build
+node backend/scripts/check-deployment.mjs https://evently-ticket-booking-system.vercel.app
+```
+
+---
+
+## Earlier local verification
+
+The following results are historical snapshots from 13 December 2026, Asia/Kolkata. The local environment used Windows, Node.js 22.17.1, npm 10.9.2, PostgreSQL 17.12, Prisma 6.19.0, Vitest 3.2.7 and Chrome 158.0.8127.108. Baseline `4d2e3f5` ran in the working checkout. The coverage audit at `aa62ad3` ran in a separate local Git clone.
+
+### Demo access and category-based event covers
+
+Before the local port and image upload changes, **359 tests in 38 files** passed with no failures or skips. Both workspaces passed lint, type checking and production builds.
 
 | Suite | Files | Passed | Seconds | Statements | Branches | Functions | Lines |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -53,4 +90,4 @@ Database triggers forced booking insertion and seat restoration failures. Assert
 - Against the compiled API, the live HTTP check registered and authenticated a customer, denied customer creation of events, provisioned and logged in an administrator, created and edited an event, rejected a duplicate, listed three events, filtered by each of the five criteria, and checked details. Fractional and excess quantities left 35 seats intact. Two tickets at ₹450 saved ₹900 and left 33 seats. A non-owner received 403, the owner restored 35, and a repeat received 409. Booking and cancellation after start both returned 409. Adding five seats produced 40. Deletion returned 204 for a separate event. After restarting the API, 40 seats and two cancelled bookings persisted.
 - Automated headless Chrome used Vite and the live API. Registration, login, search, category and venue filters, sold-out state, ticket selection, confirmation, My Bookings, cancellation, Explore Events, logout, protected links, admin sign-in, create, edit, add seats and delete worked. Refreshing the admin page required sign-in again. The mobile viewport was 390 × 844. The filter toggle expanded and the list fit the screen. Desktop pages were checked at 1440 pixels and the admin table at 1660 pixels. Narrow tables have internal horizontal scrolling.
 - Tab moved focus and Escape restored the cancellation trigger. Captured forms had labels or accessible names. An initial layout assertion compared viewport width including the scrollbar against content width. Comparing document client and scroll widths resolved that measurement error. Screenshots were visually inspected. These are automated browser checks with manual image review. Physical devices, screen readers, other browsers and exhaustive keyboard traversal remain unverified.
-- Disposable databases and their temporary environment files were removed. GitHub Actions and deployment were not run. Earlier phase results remain in Git history.
+- Disposable databases and their temporary environment files were removed. This earlier local audit did not include GitHub Actions or deployment. The results at the top of this report cover those later checks.
