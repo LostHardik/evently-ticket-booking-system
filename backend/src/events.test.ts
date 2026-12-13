@@ -188,15 +188,30 @@ describe('DELETE /api/events/:id', () => {
     expect((await request(application).delete('/api/events/missing-event').set('Authorization', admin)).status).toBe(404)
   })
 
-  it('rejects deletion when bookings exist and preserves both records', async () => {
+  it('removes a booked event from active views while preserving history and cancellation', async () => {
     const event = await storedEvent()
-    const booking = await database.booking.create({ data: { eventId: event.id, userId: userIds[1],
-      ticketQuantity: 1, totalPrice: 1234 } })
+    const booked = await request(application).post(`/api/events/${event.id}/book`)
+      .set('Authorization', customer).send({ tickets: 1 })
+    expect(booked.status).toBe(201)
+    const bookingId = booked.body.booking.id
     const response = await request(application).delete(`/api/events/${event.id}`).set('Authorization', admin)
-    expect(response.status).toBe(409)
-    expect(response.body.error.message).toMatch(/booking/i)
-    expect(await database.event.findUnique({ where: { id: event.id } })).not.toBeNull()
-    expect(await database.booking.findUnique({ where: { id: booking.id } })).not.toBeNull()
+    expect(response.status).toBe(204)
+    expect(await database.event.findUnique({ where: { id: event.id } })).toMatchObject({ deletedAt: expect.any(Date) })
+    for (const path of ['/api/events', '/api/events/search', '/api/admin/events']) {
+      const listed = await request(application).get(path).set('Authorization', path.startsWith('/api/admin') ? admin : customer)
+      expect(listed.body.events.some((item: { id: string }) => item.id === event.id)).toBe(false)
+    }
+    expect((await request(application).get(`/api/events/${event.id}`).set('Authorization', customer)).status).toBe(404)
+    expect((await request(application).post(`/api/events/${event.id}/book`).set('Authorization', customer).send({ tickets: 1 })).status).toBe(404)
+    expect((await request(application).put(`/api/events/${event.id}`).set('Authorization', admin).send(updateInput())).status).toBe(404)
+    expect((await request(application).post(`/api/events/${event.id}/add-seats`).set('Authorization', admin).send({ seats: 1 })).status).toBe(404)
+    expect((await request(application).delete(`/api/events/${event.id}`).set('Authorization', admin)).status).toBe(404)
+    const history = await request(application).get('/api/bookings/me').set('Authorization', customer)
+    expect(history.body.bookings.some((item: { id: string }) => item.id === bookingId)).toBe(true)
+    const cancelled = await request(application).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', customer)
+    expect(cancelled.status).toBe(200)
+    expect(cancelled.body.booking.status).toBe('cancelled')
+    expect((await database.event.findUniqueOrThrow({ where: { id: event.id } })).availableSeats).toBe(20)
   })
 
   it('requires authentication and ADMIN role without deleting the event', async () => {

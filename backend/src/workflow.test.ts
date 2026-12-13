@@ -79,7 +79,10 @@ it('runs the customer and administrator HTTP workflow against isolated PostgreSQ
     .send({ eventCode: eventInput.eventCode, name: 'Updated Concert', venue: eventInput.venue, category: eventInput.category, dateTime, ticketPrice: 15 })
   expect(updated.body.event.availableSeats).toBe(9)
   expect(updated.body.event.name).toBe('Updated Concert')
-  expect((await request(application).delete(`/api/events/${eventId}`).set('Authorization', admin)).status).toBe(409)
+  expect((await request(application).delete(`/api/events/${eventId}`).set('Authorization', admin)).status).toBe(204)
+  expect((await request(application).get(`/api/events/${eventId}`).set('Authorization', customer)).status).toBe(404)
+  expect((await request(application).get('/api/admin/events').set('Authorization', admin)).body.events.some((event: { id: string }) => event.id === eventId)).toBe(false)
+  expect((await request(application).get('/api/bookings/me').set('Authorization', customer)).body.bookings.some((booking: { id: string }) => booking.id === bookingId)).toBe(true)
   const disposable = await request(application).post('/api/events').set('Authorization', admin)
     .send({ ...eventInput, eventCode: `${prefix}-DELETE` })
   expect((await request(application).delete(`/api/events/${disposable.body.event.id}`).set('Authorization', admin)).status).toBe(204)
@@ -88,6 +91,7 @@ it('runs the customer and administrator HTTP workflow against isolated PostgreSQ
   const secondConnection = new PrismaClient({ datasources: { db: { url: testUrl } } })
   try {
     expect((await secondConnection.event.findUnique({ where: { id: eventId } }))?.availableSeats).toBe(9)
+    expect((await secondConnection.event.findUnique({ where: { id: eventId } }))?.deletedAt).toBeInstanceOf(Date)
     expect((await secondConnection.booking.findUnique({ where: { id: bookingId } }))?.status).toBe('CANCELLED')
   } finally { await secondConnection.$disconnect() }
 }, 15_000)

@@ -26,6 +26,7 @@ describe('administrator event deletion', () => {
     const dialog = await openDialog(user)
     expect(dialog).toHaveTextContent('Jazz Night')
     expect(dialog).toHaveTextContent('JAZZ-1')
+    expect(dialog).toHaveTextContent(/bookings remain in customers' history/i)
     await user.click(within(dialog).getByRole('button', { name: 'Keep event' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(onDeleteEvent).not.toHaveBeenCalled()
