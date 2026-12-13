@@ -8,6 +8,12 @@ import { AuthProvider } from './AuthContext'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('live authentication', () => {
+  it('explains that registration creates a customer account and admins use separate provisioning', () => {
+    render(<MemoryRouter initialEntries={['/register']}><AuthProvider><App /></AuthProvider></MemoryRouter>)
+    expect(screen.getByText(/registration creates a customer account/i)).toBeInTheDocument()
+    expect(screen.getByText(/administrator accounts are set up separately/i)).toBeInTheDocument()
+  })
+
   it('shows a connection error when the backend is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     const user = userEvent.setup()
