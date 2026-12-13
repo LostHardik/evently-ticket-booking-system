@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -17,6 +17,19 @@ function renderBookings(props: Record<string, unknown> = {}) {
 }
 
 describe('personal booking history', () => {
+  it('removes cancellation when the event starts while viewing history', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2028-06-02T18:29:59Z'))
+      renderBookings({ authStatus: 'authenticated', onCancel: vi.fn(), bookingState: { status: 'available', bookings: [booking] } })
+      expect(screen.getByRole('button', { name: /cancel booking/i })).toBeEnabled()
+      act(() => vi.advanceTimersByTime(1000))
+      expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('opens My Bookings from customer navigation', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><App /></MemoryRouter>)

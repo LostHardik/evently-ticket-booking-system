@@ -30,7 +30,7 @@ describe('live event discovery', () => {
 
   it('loads direct event details after sign-in', async () => {
     const fetcher = vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(
-      url.includes('/api/auth/login') ? { user: { id: 'u', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' } : { event }
+      url.includes('/api/auth/login') ? { user: { id: 'u', name: 'Alex', email: 'alex@example.com', role: 'USER' }, accessToken: 'jwt' } : url.endsWith('/api/events') ? { events: [event] } : { event }
     ), { status: 200 })))
     vi.stubGlobal('fetch', fetcher)
     const user = userEvent.setup()
@@ -40,5 +40,8 @@ describe('live event discovery', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }))
     expect(await screen.findByRole('heading', { name: 'Real Jazz Night' })).toBeInTheDocument()
     expect(fetcher.mock.calls.some(([url]) => url.endsWith('/api/events/event-1'))).toBe(true)
+    await user.click(screen.getByRole('link', { name: /explore events/i }))
+    expect(screen.getByRole('heading', { name: 'Upcoming Events' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -19,6 +19,20 @@ function renderWithRouter(element: ReactElement) {
 }
 
 describe('EventCard', () => {
+  it('disables an open card when the event starts without a page refresh', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2028-06-02T18:29:59Z'))
+      renderWithRouter(<EventCard event={{ ...event, dateTime: '2028-06-02T18:30:00Z' }} onBook={vi.fn()} />)
+      const book = screen.getByRole('button', { name: /book tickets/i })
+      expect(book).toBeEnabled()
+      act(() => vi.advanceTimersByTime(1000))
+      expect(book).toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows the supplied event details, date, price and seats', () => {
     renderWithRouter(<EventCard event={event} now={now} onBook={() => {}} />)
     const card = screen.getByRole('article', { name: /evening concert/i })
