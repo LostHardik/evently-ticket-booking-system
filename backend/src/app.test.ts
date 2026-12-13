@@ -67,4 +67,53 @@ describe('API request handling', () => {
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined()
   })
+
+  describe('local frontend ports', () => {
+    it.each(['http://localhost:5174', 'http://127.0.0.1:5175', 'http://localhost:5196'])(
+      'allows demo login preflight from %s in development',
+      async origin => {
+        vi.stubEnv('NODE_ENV', 'development')
+        vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:5173')
+        vi.stubEnv('DEV_FRONTEND_PORTS', '5173,5174, 5175,5196')
+        const response = await request(app).options('/demo/api/auth/login')
+          .set('Origin', origin)
+          .set('Access-Control-Request-Method', 'POST')
+          .set('Access-Control-Request-Headers', 'content-type')
+
+        expect(response.headers['access-control-allow-origin']).toBe(origin)
+        expect(response.status).toBe(204)
+      },
+    )
+
+    it.each(['http://localhost:5176', 'http://localhost.example:5174', 'http://192.168.1.1:5174'])(
+      'rejects unlisted development origin %s',
+      async origin => {
+        vi.stubEnv('NODE_ENV', 'development')
+        vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:5173')
+        vi.stubEnv('DEV_FRONTEND_PORTS', '5173,5174,5175')
+        const response = await request(app).get('/api/health').set('Origin', origin)
+
+        expect(response.headers['access-control-allow-origin']).toBeUndefined()
+      },
+    )
+
+    it('only grants the configured frontend origin in production', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      vi.stubEnv('FRONTEND_ORIGIN', 'https://evently.example')
+      vi.stubEnv('DEV_FRONTEND_PORTS', '5173,5174,5175')
+      const allowed = await request(app).get('/api/health').set('Origin', 'https://evently.example')
+      const denied = await request(app).get('/api/health').set('Origin', 'http://localhost:5174')
+
+      expect(allowed.headers['access-control-allow-origin']).toBe('https://evently.example')
+      expect(denied.headers['access-control-allow-origin']).toBeUndefined()
+    })
+
+    it('does not default to localhost in production', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      vi.stubEnv('FRONTEND_ORIGIN', undefined)
+      const response = await request(app).get('/api/health').set('Origin', 'http://localhost:5173')
+
+      expect(response.headers['access-control-allow-origin']).toBeUndefined()
+    })
+  })
 })
