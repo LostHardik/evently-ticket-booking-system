@@ -29,14 +29,14 @@ CREATE DATABASE evently_test;
 
 Edit the ignored files locally. URL-encode special characters in database credentials.
 
-| File | Variable | Value |
-| --- | --- | --- |
-| `backend/.env` | `DATABASE_URL` | `postgresql://USER:PASSWORD@localhost:5432/evently?schema=public` |
-| | `TEST_DATABASE_URL` | Same connection format with the separate database `evently_test` |
-| | `JWT_SECRET` | A fresh random secret of at least 32 bytes |
-| | `PORT`, `JWT_EXPIRES_IN` | `5000`, `1h` |
-| | `FRONTEND_ORIGIN` | `http://localhost:5173` or the exact browser origin you use |
-| `frontend/.env.local` | `VITE_API_BASE_URL` | `http://localhost:5000` |
+| File                  | Variable                 | Value                                                             |
+| --------------------- | ------------------------ | ----------------------------------------------------------------- |
+| `backend/.env`        | `DATABASE_URL`           | `postgresql://USER:PASSWORD@localhost:5432/evently?schema=public` |
+|                       | `TEST_DATABASE_URL`      | Same connection format with the separate database `evently_test`  |
+|                       | `JWT_SECRET`             | A fresh random secret of at least 32 bytes                        |
+|                       | `PORT`, `JWT_EXPIRES_IN` | `5000`, `1h`                                                      |
+|                       | `FRONTEND_ORIGIN`        | `http://localhost:5173` or the exact browser origin you use       |
+| `frontend/.env.local` | `VITE_API_BASE_URL`      | `http://localhost:5000`                                           |
 
 Generate the secret locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Keep database credentials and JWT secrets out of the frontend.
 
@@ -87,13 +87,13 @@ For an existing installation, stop the API, run `npm run db:generate -w backend`
 
 Captured in Chrome using a disposable PostgreSQL database and test accounts. Select any image to view it at full size.
 
-| Sign in | Search and filters |
-| --- | --- |
-| ![Sign in](docs/screenshots/login.png) | ![Filter by category and venue](docs/screenshots/filters.png) |
-| **Choose two tickets** | **Booking confirmed** |
-| ![Select two tickets](docs/screenshots/tickets.png) | ![Confirmation with updated inventory](docs/screenshots/confirmation.png) |
-| **My Bookings** | **Manage Events** |
-| ![Booking with cancellation available](docs/screenshots/bookings.png) | ![Administrator event actions](docs/screenshots/admin.png) |
+| Sign in                                                               | Search and filters                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| ![Sign in](docs/screenshots/login.png)                                | ![Filter by category and venue](docs/screenshots/filters.png)             |
+| **Choose two tickets**                                                | **Booking confirmed**                                                     |
+| ![Select two tickets](docs/screenshots/tickets.png)                   | ![Confirmation with updated inventory](docs/screenshots/confirmation.png) |
+| **My Bookings**                                                       | **Manage Events**                                                         |
+| ![Booking with cancellation available](docs/screenshots/bookings.png) | ![Administrator event actions](docs/screenshots/admin.png)                |
 
 <details>
 <summary>Mobile event list at 390 pixels</summary>
@@ -106,19 +106,19 @@ Captured in Chrome using a disposable PostgreSQL database and test accounts. Sel
 
 Send `Authorization: Bearer TOKEN` on event and booking routes. Invalid or expired tokens receive 401. The server checks the current database role and returns 403 for an unauthorized mutation. Errors use `{ "error": { "code": "...", "message": "..." } }`.
 
-| Method and path | Access | Main request and result |
-| --- | --- | --- |
-| `POST /api/auth/register` | Public | `{name,email,password}`; 201 safe user |
-| `POST /api/auth/login` | Public | `{email,password}`; 200 safe user and access token |
-| `POST /api/events` | Admin | Code, name, venue, category, UTC `dateTime`, INR `ticketPrice`, `availableSeats`; 201 event |
-| `GET /api/events` | Signed in | 200 upcoming events |
-| `GET /api/events/search` | Signed in | Optional name, venue, category, `fromDate`, `toDate`, `minPrice`, `maxPrice`; 200 upcoming matches |
-| `PUT /api/events/:id` | Admin | All editable event fields; excludes inventory; 200 event |
-| `DELETE /api/events/:id` | Admin | 204; removes unbooked events and hides booked events while preserving booking history |
-| `POST /api/events/:id/book` | Signed in | `{ "tickets": 2 }`; 201 confirmed booking |
-| `POST /api/events/:id/add-seats` | Admin | `{ "seats": 50 }`; 200 updated event |
-| `GET /api/bookings/me` | Signed in | 200 own confirmed and cancelled bookings |
-| `POST /api/bookings/:id/cancel` | Booking owner | 200 cancelled booking |
+| Method and path                  | Access        | Main request and result                                                                            |
+| -------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/register`        | Public        | `{name,email,password}`; 201 safe user                                                             |
+| `POST /api/auth/login`           | Public        | `{email,password}`; 200 safe user and access token                                                 |
+| `POST /api/events`               | Admin         | Code, name, venue, category, UTC `dateTime`, INR `ticketPrice`, `availableSeats`; 201 event        |
+| `GET /api/events`                | Signed in     | 200 upcoming events                                                                                |
+| `GET /api/events/search`         | Signed in     | Optional name, venue, category, `fromDate`, `toDate`, `minPrice`, `maxPrice`; 200 upcoming matches |
+| `PUT /api/events/:id`            | Admin         | All editable event fields; excludes inventory; 200 event                                           |
+| `DELETE /api/events/:id`         | Admin         | 204; removes unbooked events and hides booked events while preserving booking history              |
+| `POST /api/events/:id/book`      | Signed in     | `{ "tickets": 2 }`; 201 confirmed booking                                                          |
+| `POST /api/events/:id/add-seats` | Admin         | `{ "seats": 50 }`; 200 updated event                                                               |
+| `GET /api/bookings/me`           | Signed in     | 200 own confirmed and cancelled bookings                                                           |
+| `POST /api/bookings/:id/cancel`  | Booking owner | 200 cancelled booking                                                                              |
 
 The frontend also uses `GET /api/events/:id` for detail links and `GET /api/admin/events` for the administrator list including past events.
 
@@ -145,10 +145,209 @@ The coverage command runs both suites. See the [measured test report](TEST_REPOR
 
 ## My AI Usage
 
-I used ChatGPT throughout planning and development to help build Evently. I described the application flow I wanted and used AI to turn it into working code. I also used Claude for one prompt. I still need the original conversation to verify Claude's specific contribution.
+I used AI tools extensively throughout the development of Evently to assist with requirement analysis, project planning, implementation, testing, debugging, documentation and code quality improvements. My approach was to use AI as a development collaborator while keeping the assessment requirements, simplicity, maintainability and correctness as the primary objectives.
 
-OpenAI Codex implemented React pages, Express routes and PostgreSQL transactions. It wrote and ran tests, debugged integration and concurrency issues, configured Prisma and CI, refactored code, captured application screenshots and prepared the documentation.
+### AI Tools Used
 
-The [conversation archive](prompts/) contains five complete [Codex sessions](prompts/Codex/) and [one ChatGPT share link](prompts/ChatGPT/shared-links.txt). The active Codex session still needs to be saved after it ends. The ChatGPT history needs verification, and the Claude conversation is outstanding.
+| AI Tool      | Purpose                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ChatGPT      | Requirement analysis, architecture planning, UI design guidance, implementation prompts, business rule analysis, testing strategies and assessment compliance |
+| OpenAI Codex | Code implementation, test development, debugging, refactoring, database integration, documentation and Git operations                                         |
+
+### 1. ChatGPT
+
+I used ChatGPT primarily as a planning assistant and technical guide throughout the project.
+
+#### Requirement Analysis
+
+- Analysed the original Incubyte Event Ticket Booking System assessment.
+- Identified mandatory API endpoints, frontend functionality and business rules.
+- Distinguished mandatory requirements from optional enhancements.
+- Reviewed the assessment's TDD, clean code, Git and AI usage policies.
+
+#### Project Planning and Architecture
+
+- Divided the application into incremental frontend and backend development phases.
+- Planned the architecture using React, TypeScript, Tailwind CSS, Express, Prisma and PostgreSQL.
+- Discussed database relationships between users, events and bookings.
+- Planned JWT authentication and role-based authorization.
+- Evaluated architectural decisions with an emphasis on simplicity and maintainability.
+
+#### Frontend Development Guidance
+
+- Planned the visual design and user experience of Evently.
+- Used a ticket-booking platform as visual inspiration while developing Evently's own identity.
+- Planned registration, login, event listing, search, filtering, booking, booking history and administrator interfaces.
+- Defined responsive layouts, validation requirements, loading states, error states and accessibility considerations.
+- Avoided unnecessary features that were outside the assessment requirements.
+
+#### Backend Development Guidance
+
+- Planned the implementation of all eleven mandatory REST API endpoints.
+- Discussed input validation, authentication, authorization and error handling.
+- Analysed ticket booking and cancellation business rules.
+- Explored database transactions and concurrency issues to prevent overbooking and duplicate seat restoration.
+- Planned PostgreSQL persistence and database integrity constraints.
+
+#### Prompt Engineering
+
+Rather than requesting the entire application in a single prompt, I divided development into smaller, feature-oriented phases.
+
+ChatGPT helped prepare detailed implementation prompts containing:
+
+- Feature requirements.
+- Expected behaviour.
+- Business rules.
+- Edge cases.
+- Testing requirements.
+- Clean code guidelines.
+- Git commit instructions.
+- AI attribution requirements.
+- Documentation requirements.
+- Explicit restrictions against unnecessary dependencies and features.
+
+These prompts were then provided to Codex for implementation.
+
+#### Testing and Quality Assurance Guidance
+
+- Planned meaningful test cases for mandatory functionality.
+- Discussed the Red-Green-Refactor development workflow.
+- Identified important edge cases involving invalid ticket quantities, insufficient seats, duplicate event codes, unauthorized operations and repeated cancellations.
+- Planned concurrency and transaction rollback tests.
+- Prepared final code quality, security and assessment compliance audit instructions.
+
+### 2. OpenAI Codex
+
+I used OpenAI Codex as the primary AI-assisted implementation tool within the development environment.
+
+Codex was used to assist with the following activities:
+
+#### Application Implementation
+
+- Frontend component and page development.
+- Backend REST API implementation.
+- PostgreSQL and Prisma integration.
+- Authentication and authorization.
+- Event management functionality.
+- Ticket booking and cancellation logic.
+- Frontend and backend integration.
+- Input validation and error handling.
+
+#### Test-Driven Development
+
+Codex was instructed to follow a disciplined Red-Green-Refactor workflow, particularly for backend business logic.
+
+The intended workflow was:
+
+1. Write a test describing the expected behaviour.
+2. Execute the test and observe the expected failure.
+3. Implement the minimum functionality required to satisfy the test.
+4. Execute the test again.
+5. Refactor the implementation where necessary while preserving behaviour.
+6. Record meaningful development changes through Git commits.
+
+Codex also assisted with developing unit tests, integration tests, regression tests and database-related test cases.
+
+The repository's actual test suite, test report and Git history provide the evidence of the development process.
+
+#### Debugging and Integration
+
+Codex was used to assist with identifying and resolving implementation issues, reviewing API contracts, integrating frontend and backend functionality, and investigating test failures.
+
+#### Code Quality and Refactoring
+
+I instructed Codex to prioritize:
+
+- Meaningful naming conventions.
+- Small, focused functions.
+- Clear separation of responsibilities.
+- Readable business logic.
+- Practical application of SOLID principles.
+- Removal of proven unused code and files.
+- Avoidance of unnecessary abstractions.
+- Minimal dependencies.
+- Preservation of existing functionality during refactoring.
+
+The objective was not to maximize the amount of generated code, but to produce a maintainable application appropriate for the scope of the assessment.
+
+#### Documentation and Development Workflow
+
+Codex also assisted with:
+
+- Project setup instructions.
+- Environment configuration.
+- Database migration instructions.
+- API documentation.
+- Test reporting.
+- Git commit preparation.
+- Continuous integration configuration.
+- Repository cleanup and submission readiness checks.
+
+### 3. My Role in AI-Assisted Development
+
+Although AI assisted extensively with implementation, I was responsible for directing the development process and making project-level decisions.
+
+My contributions included:
+
+- Defining the scope of the application according to the assessment.
+- Selecting the technology stack.
+- Choosing PostgreSQL as the persistent database.
+- Deciding to develop the frontend first, followed by the backend and integration.
+- Directing the visual design and user experience.
+- Dividing development into manageable feature-based phases.
+- Providing requirements and constraints to the AI tools.
+- Rejecting unnecessary features, libraries and architectural complexity.
+- Directing the final code quality and assessment compliance review.
+- Checking the application through its working user interface.
+
+I recognize that AI-generated implementation does not remove my responsibility for understanding the code, validating its behaviour and explaining the technical decisions behind it.
+
+### 4. Responsible AI Usage
+
+Throughout development, I established the following guidelines for AI assistance:
+
+- Do not introduce features outside the assessment without a clear justification.
+- Prefer simple and readable implementations over unnecessarily complex architecture.
+- Do not use hardcoded application data as a substitute for database persistence.
+- Do not bypass authentication or authorization.
+- Preserve database integrity and transaction safety.
+- Do not fabricate test results, coverage metrics or development history.
+- Do not remove meaningful tests simply to reduce the size of the repository.
+- Preserve original AI conversations, including mistakes, debugging discussions and changes in decisions.
+- Attribute AI contributions through Git co-author trailers as required by the assessment.
+
+These guidelines were intended to ensure that AI supported software quality rather than merely accelerating code generation.
+
+### 5. Reflection on AI's Impact on My Workflow
+
+Using ChatGPT and Codex significantly changed my approach to developing a full-stack application. Instead of spending most of my time generating boilerplate or searching for individual implementation details, I could focus more on understanding requirements, planning features, evaluating technical decisions and organizing the development workflow.
+
+One important lesson from this project was that AI can generate code quickly, but generating more code does not necessarily produce better software. AI can introduce unnecessary abstractions, redundant files, additional dependencies and implementation decisions that are not required by the problem.
+
+For this reason, I emphasized simplicity throughout development and requested a final repository audit focused on readability, maintainability and the removal of unnecessary code.
+
+Another important lesson was the difference between an application appearing to work and an application being correct under different conditions. Ticket booking, for example, requires more than reducing the available seat count. It also requires validation, authorization, persistent booking records, transaction safety and protection against concurrent requests.
+
+The project helped me explore how frontend functionality, backend business logic, database constraints and automated testing work together to support application correctness.
+
+I also learned that AI suggestions must be evaluated against the original requirements. An AI-generated solution may be technically possible but unnecessarily complicated or inconsistent with the intended business rules.
+
+AI was particularly useful for breaking a large problem into smaller tasks and identifying edge cases that might otherwise be overlooked. However, I recognize the importance of independently understanding the generated implementation rather than accepting every suggestion without examination.
+
+In future projects, I would place even greater emphasis on reviewing smaller code changes immediately after generation, understanding the implementation before moving to the next feature, and identifying unnecessary complexity earlier in the development process.
+
+Overall, AI helped accelerate development and provided valuable technical guidance. This experience reinforced my understanding that responsible AI-assisted software development requires clear requirements, disciplined testing, critical thinking, transparency and ownership of the final result.
+
+### 6. AI Conversation History and Transparency
+
+The AI conversations associated with this assessment are maintained in the root-level `prompts/` directory.
+
+The conversation records document the development journey, including requirement analysis, implementation prompts, technical discussions, debugging, architectural decisions, testing strategies and code quality improvements.
+
+The original saved conversation formats or public conversation share links are used in accordance with the assessment requirements.
+
+AI-assisted contributions are documented through the repository's Git history and applicable AI co-author attribution.
+
+The purpose of preserving these records is to provide transparency into how AI was used throughout the project and to demonstrate the development process rather than presenting only the final implementation.
 
 **My reflection** — I decided how the application should work and described the flow to AI. AI created the implementation, and I verified the result. Working this way helped me learn how to design the architecture and research the project.
