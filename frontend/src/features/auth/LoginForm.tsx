@@ -11,17 +11,18 @@ export interface LoginCredentials {
 interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void | Promise<void>
   isSubmitting?: boolean
+  disabled?: boolean
   error?: string | null
 }
 
-export default function LoginForm({ onSubmit, isSubmitting = false, error }: LoginFormProps) {
+export default function LoginForm({ onSubmit, isSubmitting = false, disabled, error }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSubmitting) return
+    if (isSubmitting || disabled) return
     const nextErrors = validateLogin({ email, password })
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length === 0) {
@@ -37,7 +38,7 @@ export default function LoginForm({ onSubmit, isSubmitting = false, error }: Log
       {errors.email && <p className="field-error" id="login-email-error">{errors.email}</p>}
     </div>
     <PasswordField id="login-password" name="password" label="Password" autoComplete="current-password" value={password} onChange={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })) }} placeholder="Enter your password" error={errors.password} />
-    <button className="submit-button" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
+    <button className="submit-button" type="submit" disabled={isSubmitting || disabled}>{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
     <p className="auth-switch">New to Evently? <Link to="/register">Create an account</Link></p>
   </form>
 }

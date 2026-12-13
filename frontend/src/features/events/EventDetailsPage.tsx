@@ -4,7 +4,7 @@ import CustomerLayout from '../home/CustomerLayout'
 import BookingPanel from '../bookings/BookingPanel'
 import type { EventState } from './EventDiscovery'
 import type { AuthStatus, SubmitBooking } from '../bookings/booking.types'
-import { formatEventDate, formatPrice, getAvailability } from './eventPresentation'
+import { eventCover, formatEventDate, formatPrice, getAvailability } from './eventPresentation'
 
 interface EventDetailsPageProps {
   eventState: EventState
@@ -27,6 +27,7 @@ export default function EventDetailsPage({ eventState, authStatus, onBook }: Eve
       {eventState.status === 'ready' && !event && <div className="details-message"><h1>Event not found</h1><p>This event is not in the available event collection.</p></div>}
       {event && <div className="event-details-layout">
         <div className="event-information">
+          <div className="event-cover"><img src={eventCover(event.category)} alt="" width="800" height="450" /></div>
           <div className="event-information-top"><span className="event-category">{event.category}</span><span className="event-status">{getAvailability(event, now).status}</span></div>
           <h1>{event.name}</h1>
           <dl className="event-details">
