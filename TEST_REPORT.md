@@ -29,6 +29,12 @@ A clone of committed revision `62cb939` contained no copied `.env` file or datab
 
 The first clone test run had one CORS assertion failure because the verification process supplied a temporary `FRONTEND_ORIGIN` different from the documented origin expected by the existing test. The verification environment was corrected; the full clone test command then passed without changing application code or tests. Both disposable databases were dropped, and their verification ports closed. Automatic approval review rejected recursive removal of the temporary clone outside the workspace, so that clone remains outside the repository and is not tracked. Browser access remained unavailable, so this startup check is HTTP verification, not a screenshot or visual check.
 
+## Local administrator and registration clarification
+
+The registration page now explains that signup creates a customer account and administrators use separately provisioned accounts. A frontend RED test failed because the explanation was absent, then passed after the UI copy was added. The focused authentication file passed 5/5 tests; the full frontend suite passed 178/178 tests across 26 files, with 0 failed or skipped. Frontend typecheck, lint, and production build passed. A subsequent frontend coverage run passed 178/178 tests in 118.39 seconds of Vitest time (121.85 seconds command time), with 94.09% statements/lines, 92.82% branches, and 94.48% functions. Backend production code was unchanged; the latest backend suite result remains the B11 165/165 pass above.
+
+A local administrator was created in the development database with a generated password stored only in Git-ignored `backend/.env.local`. Live login returned the `ADMIN` role, and the protected `GET /api/admin/events` returned HTTP 200. A separate live public registration attempt carrying `role: ADMIN` returned HTTP 400 without creating an account. This local account is for development access and is not seeded by the repository.
+
 ## Phase B10 baseline
 
 Executed 13 December 2026 (Asia/Kolkata) against committed revision `22630f9`, before its documentation update. Node.js `v22.17.1`; PostgreSQL server `17.12`. The full browser workflow and screenshots were not verified.

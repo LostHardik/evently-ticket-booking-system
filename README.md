@@ -80,6 +80,8 @@ npm run admin:create -w backend
 
 It prompts for a name, email, and hidden password, creates a new `ADMIN`, and refuses to promote an existing customer. There is no default administrator or public admin registration. Sign in with that account to access `/admin` and `/admin/events` for event management.
 
+Registration always creates a customer account. At sign in, the API returns the stored role and the interface shows the Admin link only for an `ADMIN` account. A local administrator has been provisioned for this development checkout; its email and generated password are in ignored `backend/.env.local`. That local file is not part of the repository or fresh installations.
+
 The browser holds the access token in React memory, so a page reload signs the user out. Protected links carry a safe internal return path to login. The API checks the signed HS256 JWT, expiry, current database user, administrator role, and booking owner; client route guards only control presentation. Invalid or expired tokens return 401. Public registration always creates `USER` and never returns password hashes.
 
 ## Required API
@@ -115,6 +117,8 @@ npm run build
 ```
 
 On 13 December 2026, Phase B11 reran 177 frontend and 165 backend tests successfully. Frontend coverage was 94.09% statements/lines, 92.95% branches, and 94.48% functions; backend coverage was 86.06% statements/lines, 90.96% branches, and 91.30% functions. Type checks, lint, builds, and Prisma validation passed. Four concurrency test files passed 61/61 tests on each of three runs in B10; the B11 repeat is recorded in the [test report](TEST_REPORT.md), along with commands, durations, integration and rollback evidence, and limitations.
+
+A later registration-clarity update passed 178 frontend tests, typecheck, lint, and build. Its frontend coverage was 94.09% statements/lines, 92.82% branches, and 94.48% functions. See the [test report](TEST_REPORT.md) for the measured follow-up.
 
 A later clean-clone verification passed lockfile installation with install scripts skipped, explicit Prisma generation using the Windows trusted CA, both migrations, all tests, production builds, and startup of the built API and Vite. Actual browser access was unavailable, so responsive layout, keyboard behavior, complete UI flow, and required application screenshots still need manual verification. No screenshot file is referenced because none has been captured. Payment, password reset, email verification, token refresh, and deployment are outside this assessment scope.
 
