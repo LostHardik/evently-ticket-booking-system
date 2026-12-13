@@ -90,6 +90,13 @@ describe('event cover images', () => {
     expect(restored.body.event.coverImage).toBe(coverImage)
   })
 
+  it('accepts a 16 by 9 WebP exported by Edge with an embedded colour profile', async () => {
+    const coverImage = 'data:image/webp;base64,UklGRiICAABXRUJQVlA4WAoAAAAgAAAADwAACAAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggNAAAAPABAJ0BKhAACQABABwloAJ0ugH4AARMAAD+9bh//ppHjSPGkfFw/+6BP3QJ+6BP/c2gAAA='
+    const created = await request(application).post('/api/events').set('Authorization', admin)
+      .send({ ...input(), coverImage }).expect(201)
+    expect(created.body.event.coverImage).toBe(coverImage)
+  })
+
   it('rejects remote URLs, disguised files and oversized covers', async () => {
     for (const invalid of ['https://example.org/pic', 'data:image/webp;base64,SGVsbG8=', coverImage + 'A'.repeat(88000)]) {
       await request(application).post('/api/events').set('Authorization', admin)
