@@ -105,7 +105,7 @@ No direct dependencies were removed. The workspaces share hoisted tools through 
 The following inventory groups files by directory. Source modules and their adjacent tests are required. The root scripts, lockfile, environment examples, build and test settings, test setup, schema and three migrations support reproducible use. Screenshots, README, test results and original conversations are submission evidence. The checklist, project rules and CI are supporting documentation and infrastructure.
 
 <details>
-<summary>All 127 tracked files</summary>
+<summary>All 128 tracked files</summary>
 
 ```text
 Evently/
@@ -254,6 +254,8 @@ Evently/
 ├── package-lock.json
 ├── package.json
 ├── prompts/
+│   ├── ChatGPT/
+│   │   └── shared-links.txt
 │   └── Codex/
 │       ├── rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl
 │       ├── rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl
@@ -270,7 +272,7 @@ Evently/
 
 | Metric | Baseline | Final |
 | --- | ---: | ---: |
-| Tracked files | 118 | 127 |
+| Tracked files | 118 | 128 |
 | Application source files | 50 | 51 |
 | Physical application lines | 2,642 | 2,707 |
 | Test files | 37 | 37 |
@@ -279,7 +281,7 @@ Evently/
 | Direct development packages | 25 | 25 |
 | Lint, type checks, builds | PASS | PASS |
 
-Counts use tracked files in both `src/` trees plus `frontend/index.html`, excluding test files, test setup and declaration files. Lines include blanks and comments. Dependency counts use unique direct names (27 development declarations across workspaces). The extra clock hook, eight captures and Git attributes account for the increase after removing the old report. Expanded table markup improves readability.
+Application counts use tracked files in both `src/` trees plus `frontend/index.html`, excluding test files, test setup and declaration files. Lines include blanks and comments. Dependency counts use unique direct names (27 development declarations across workspaces). The extra clock hook, eight captures, Git attributes and ChatGPT link file account for the increase after removing the old report. Expanded table markup improves readability.
 
 ## M. Tests and coverage
 
@@ -303,11 +305,27 @@ The owner confirmed receiving the assessment on the night of 10 December 2026, p
 
 ## R. Original conversations
 
-**FAIL · P0.** Six related Codex sessions were identified in local storage. Five original JSONL files in [prompts/Codex](prompts/Codex/) match the stored originals and a second fresh Windows checkout byte for byte. The filenames retain the 12 December timestamps 02-04-58, 02-20-54, 10-45-11, 11-07-34 and 17-18-08. The active 17-08-20 session cannot be complete while open. No ChatGPT or Claude exports or share links were provided.
+**INCOMPLETE · P0.** The Codex session index, thread metadata, turn history and saved files identify two user sessions and four associated automated review sessions for this assessment. Five ended sessions are in [prompts/Codex](prompts/Codex/). All five match their originals and Git blobs byte for byte, including failed attempts. No redactions were applied to those files. The active session contains credentials and is excluded until it ends and a copy is redacted.
+
+Each filename includes the local start time and the full session ID after the time. UTC start times come from `session_meta.payload.timestamp`. Each saved file links to its original JSONL in the repository.
+
+| Session start (UTC) | Original filename | Type | Saved lines |
+| --- | --- | --- | ---: |
+| 2026-12-11T20:34:58.659Z | [rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl](prompts/Codex/rollout-2026-12-12T02-04-58-01a266d0-ed2e-76e3-ab0d-828344474cfc.jsonl) | User | 5,255 |
+| 2026-12-11T20:50:54.287Z | [rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl](prompts/Codex/rollout-2026-12-12T02-20-54-01a266df-82a6-7b91-9ca7-620771f6e429.jsonl) | Review | 2,369 |
+| 2026-12-12T05:15:11.514Z | [rollout-2026-12-12T10-45-11-01a268ad-3104-7230-ab66-c9024e57ca63.jsonl](prompts/Codex/rollout-2026-12-12T10-45-11-01a268ad-3104-7230-ab66-c9024e57ca63.jsonl) | Review | 1,176 |
+| 2026-12-12T05:37:34.831Z | [rollout-2026-12-12T11-07-34-01a268c1-b328-7530-996f-0c5376cb1633.jsonl](prompts/Codex/rollout-2026-12-12T11-07-34-01a268c1-b328-7530-996f-0c5376cb1633.jsonl) | Review | 1,220 |
+| 2026-12-12T11:38:20.501Z | `rollout-2026-12-12T17-08-20-01a26a0b-fdcc-7c50-b744-58892d9d94cf.jsonl` | User | Still active |
+| 2026-12-12T11:48:08.506Z | [rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl](prompts/Codex/rollout-2026-12-12T17-18-08-01a26a14-f6b8-7200-823a-c77294c08385.jsonl) | Review | 16 |
+
+The review found example credentials, local paths and Git author information in tracked records. No confirmed live credential was found in the five saved files. Review personal information before publication. [ChatGPT links](prompts/ChatGPT/shared-links.txt) received and saved so far — zero. The Claude conversation is also missing.
 
 ## S. Required actions
 
-After this session ends, preserve its complete saved JSONL. Collect every ChatGPT session, including planning, and the Claude prompt and reply using original exports or accessible share links under the corresponding tool folders. Only redact credentials, personal information and local paths. Use the assessment's complete-copy fallback only if the tool cannot export or save history. Verify the files, update the AI disclosure from them, resolve historical credit and credential questions, and commit before selecting a submission method.
+1. After the last response, close the active Codex thread and exit the editor. Find the 17-08-20 file above in the Codex home directory under `sessions/2026/12/12/`. Confirm the final response and terminal turn event were saved. Copy the file to a private directory outside the repository.
+2. Redact every occurrence of actual credentials in that copy, including database URLs, administrator details and repeated tool output. Only credentials, personal information and local paths may be redacted. Check embedded images privately. Preserve the original filename, encoding, line endings, record order, timestamps, errors and metadata. Validate each JSON line, compare line counts and check that only permitted values changed. Recheck for secrets before placing the reviewed copy in `prompts/Codex/`.
+3. Add one verified public link per complete ChatGPT session, including planning, to `prompts/ChatGPT/shared-links.txt`. Preserve the original Claude conversation or its public share link under `prompts/Claude/`. Check that each link opens without signing in and includes the last reply. If a tool cannot export or store history, name it and paste each entire conversation verbatim into its own file under `prompts/`.
+4. Recheck the records, update this inventory and the README, reconcile historical attribution and commit the verified files locally before selecting a submission method.
 
 ## T. Optional work
 
