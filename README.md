@@ -1,12 +1,45 @@
-# Evently
+# Evently · Event Ticket Booking System
 
-**[Open Evently](https://evently-ticket-booking-system.vercel.app/)** · [Try Demo User or Demo Admin](https://evently-ticket-booking-system.vercel.app/login)
+**[Open Evently](https://evently-ticket-booking-system.vercel.app/)** · [Try the demo](https://evently-ticket-booking-system.vercel.app/login) · [Screenshots](#screenshots) · [Local setup](#run-locally) · [API](#api-and-booking-rules) · [Test results](#verification) · [My AI Usage](#my-ai-usage)
 
-Evently is a ticket booking application for the Incubyte Software Craftsperson Apprentice assessment. Customers can search upcoming events, book tickets and cancel before the event starts. Administrators manage events and add seats. PostgreSQL stores users, events and booking history across restarts.
+Evently is a full-stack ticket booking application built for the Incubyte Software Craftsperson Apprentice assessment. Customers can find upcoming events, reserve tickets and cancel before the start time. Administrators can publish events, upload cover images and add seats. PostgreSQL transactions keep seat counts consistent when customers book or cancel at the same time.
 
-![Evently showing available and sold-out events](docs/screenshots/events.png)
+## Try the live demo
+
+Open the [sign-in page](https://evently-ticket-booking-system.vercel.app/login) and choose a role. Neither demo account needs a password.
+
+| Role | What to try |
+| --- | --- |
+| **Demo User** | Filter upcoming events by date or price, choose a ticket quantity, confirm the booking and find it in **My Bookings**. |
+| **Demo Admin** | Open **Manage Events** to create or edit an event, preview a cover image, add seats or delete an event. |
 
 The demo accounts share sample events and bookings. Use fictional data only. Demo Admin can change these shared events. Registered accounts use separate application tables.
+
+## Screenshots
+
+Select a screenshot to view it at full size. The customer and administrator screens were captured in Chrome with test accounts. The two cover previews were captured in Edge during upload testing.
+
+### Find an event
+
+| Desktop event list | Mobile event list |
+| --- | --- |
+| [![Upcoming events with availability, prices and booking buttons](docs/screenshots/events.png)](docs/screenshots/events.png) | [![Evently on a mobile screen with the Filters button and an event card](docs/screenshots/mobile.png)](docs/screenshots/mobile.png) |
+
+### Book and manage tickets
+
+| Sign in | Search and filter |
+| --- | --- |
+| [![Sign-in form and both demo roles](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Event results narrowed by the selected filters](docs/screenshots/filters.png)](docs/screenshots/filters.png) |
+| **Choose two tickets** | **Confirm the booking** |
+| [![Event details and quantity controls for two tickets](docs/screenshots/tickets.png)](docs/screenshots/tickets.png) | [![Booking confirmation and updated seat availability](docs/screenshots/confirmation.png)](docs/screenshots/confirmation.png) |
+| **My Bookings** | **Manage Events** |
+| [![Customer booking with cancellation available](docs/screenshots/bookings.png)](docs/screenshots/bookings.png) | [![Administrator event table with edit, add seats and delete actions](docs/screenshots/admin.png)](docs/screenshots/admin.png) |
+
+### Upload an event cover
+
+| Desktop form | Mobile form |
+| --- | --- |
+| [![Desktop preview of a cricket cover with Replace image and Remove image controls](docs/screenshots/cover-editor.png)](docs/screenshots/cover-editor.png) | [![Mobile preview with image actions below the cricket cover](docs/screenshots/cover-editor-mobile.png)](docs/screenshots/cover-editor-mobile.png) |
 
 ## Hosted application
 
@@ -28,12 +61,14 @@ The two npm workspaces share one root lockfile. The verified environment used No
 
 ### 1. Install and configure
 
-From the repository root in PowerShell, run the following on a fresh checkout.
+To start from a fresh checkout in PowerShell, run these commands. If you already have the repository, start at `npm ci` in the root directory. Keep any existing environment files.
 
 ```powershell
+git clone https://github.com/LostHardik/evently-ticket-booking-system.git
+cd evently-ticket-booking-system
 npm ci
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env.local
+if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
 ```
 
 If Windows rejects the Prisma download certificate, use `$env:NODE_OPTIONS = '--use-system-ca'` in the same terminal before installing and generating Prisma. Keep TLS verification enabled.
@@ -77,7 +112,14 @@ npm run admin:create -w backend
 
 Enter a name, unused email and password of at least eight characters and at most 72 UTF-8 bytes. The CLI hides the password and refuses to promote an existing account. Public registration always creates a customer. There is no default administrator.
 
-Run `npm run dev:api` and `npm run dev` in separate terminals at the root. Open [Evently](http://localhost:5173) and check [API health](http://localhost:5000/api/health). The health endpoint checks HTTP availability only.
+Run the two servers in separate terminals from the repository root.
+
+| Terminal | Command | Default URL |
+| --- | --- | --- |
+| Backend | `npm run dev:api` | [API health](http://localhost:5000/api/health) |
+| Frontend | `npm run dev` | [Evently](http://localhost:5173) |
+
+If you change the backend `PORT`, set `VITE_API_BASE_URL` to the matching URL and restart the frontend. The health endpoint checks HTTP availability only.
 
 If Vite switches ports, open the local URL it prints. With `NODE_ENV=development`, the API also accepts HTTP origins on `localhost` and `127.0.0.1` for the ports in `DEV_FRONTEND_PORTS=5173,5174,5175`. Add both settings to older `backend/.env` files and restart the API. In production, set `NODE_ENV=production` and `FRONTEND_ORIGIN` to the exact deployed frontend origin. The API ignores the development port list in production.
 
@@ -100,25 +142,6 @@ In **Manage Events**, open **Create event** or **Edit event**. Under **Event ima
 The browser compresses the cover to WebP (up to 64 KiB). PostgreSQL stores the preview with the event. The original file stays on your device. The event API accepts an optional `coverImage` WebP data URL. Omit it to keep the current image or send `null` to remove it.
 
 For an existing installation, stop the API, run `npm run db:generate -w backend`, `npm run db:migrate:deploy -w backend` and `npm run db:migrate:test -w backend`. If demo mode is enabled, also run `npm run demo:setup -w backend` without the reset flag. Restart the API.
-
-## Screenshots
-
-Captured in Chrome using a disposable PostgreSQL database and test accounts. Select any image to view it at full size.
-
-| Sign in                                                               | Search and filters                                                        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| ![Sign in](docs/screenshots/login.png)                                | ![Filter by category and venue](docs/screenshots/filters.png)             |
-| **Choose two tickets**                                                | **Booking confirmed**                                                     |
-| ![Select two tickets](docs/screenshots/tickets.png)                   | ![Confirmation with updated inventory](docs/screenshots/confirmation.png) |
-| **My Bookings**                                                       | **Manage Events**                                                         |
-| ![Booking with cancellation available](docs/screenshots/bookings.png) | ![Administrator event actions](docs/screenshots/admin.png)                |
-
-<details>
-<summary>Mobile event list at 390 pixels</summary>
-
-![Mobile event list](docs/screenshots/mobile.png)
-
-</details>
 
 ## API and booking rules
 
@@ -147,6 +170,15 @@ The frontend also uses `GET /api/events/:id` for detail links and `GET /api/admi
 
 ## Verification
 
+The [GitHub Actions run for `a888304`](https://github.com/LostHardik/evently-ticket-booking-system/actions/runs/49110004629) passed **377 tests across 38 files** on 13 December 2026. Both workspaces also passed lint, type checking and production builds.
+
+| Suite | Tests passed | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frontend | 196 | 94.88% | 92.74% | 95.00% | 94.88% |
+| Backend | 181 | 84.51% | 89.62% | 87.09% | 84.51% |
+
+The backend suite exercises concurrent bookings, cancellations, seat additions and transaction rollback against PostgreSQL. To run the checks locally, prepare the separate test database first, then run the following from the repository root.
+
 ```powershell
 npm test
 npm run test:coverage
@@ -155,11 +187,11 @@ npm run typecheck
 npm run build
 ```
 
-The coverage command runs both suites. See the [measured test report](TEST_REPORT.md) and [assessment checklist](ASSESSMENT_CHECKLIST.md). After building, `npm start` runs the compiled API. The static frontend in `frontend/dist/` needs a web server with an SPA fallback to `index.html`.
+The coverage command runs both suites. The [earlier test report](TEST_REPORT.md) and [assessment audit](ASSESSMENT_CHECKLIST.md) document previous revisions. After building, `npm start` runs the compiled API. The static frontend in `frontend/dist/` needs a web server with an SPA fallback to `index.html`.
 
 ## Continuous Integration
 
-[Evently CI](.github/workflows/ci.yml) targets pushes and pull requests to `master` and supports manual dispatch. Independent Node 22 jobs install from the root lockfile, lint, type check, test with coverage and build. The backend job creates two temporary PostgreSQL 17 databases, generates and validates Prisma, and migrates both databases. In GitHub, open **Actions → Evently CI** for job logs, manual runs and the `frontend-coverage` and `backend-coverage` artifacts. Hosted execution remains unverified.
+[Evently CI](.github/workflows/ci.yml) runs on pushes and pull requests to `master` and supports manual runs. Independent Node 22 jobs install from the root lockfile, lint, type check, test with coverage and build. The backend job creates two temporary PostgreSQL 17 databases, generates and validates Prisma, and migrates both databases. Open [GitHub Actions](https://github.com/LostHardik/evently-ticket-booking-system/actions) for job logs and the `frontend-coverage` and `backend-coverage` artifacts.
 
 ## My AI Usage
 
@@ -171,6 +203,7 @@ I used AI tools extensively throughout the development of Evently to assist with
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ChatGPT      | Requirement analysis, architecture planning, UI design guidance, implementation prompts, business rule analysis, testing strategies and assessment compliance |
 | OpenAI Codex | Code implementation, test development, debugging, refactoring, database integration, documentation and Git operations                                         |
+| Claude | I used Claude for one prompt. I still need the original conversation to verify its specific contribution. |
 
 ### 1. ChatGPT
 
@@ -358,14 +391,8 @@ Overall, AI helped accelerate development and provided valuable technical guidan
 
 ### 6. AI Conversation History and Transparency
 
-The AI conversations associated with this assessment are maintained in the root-level `prompts/` directory.
+The [conversation archive](prompts/) contains five original [Codex sessions](prompts/Codex/) and [one ChatGPT share link](prompts/ChatGPT/shared-links.txt). The ChatGPT history still needs verification. The Claude conversation and the active Codex session are outstanding. Credentials must be redacted before sharing further records.
 
-The conversation records document the development journey, including requirement analysis, implementation prompts, technical discussions, debugging, architectural decisions, testing strategies and code quality improvements.
-
-The original saved conversation formats or public conversation share links are used in accordance with the assessment requirements.
-
-AI-assisted contributions are documented through the repository's Git history and applicable AI co-author attribution.
-
-The purpose of preserving these records is to provide transparency into how AI was used throughout the project and to demonstrate the development process rather than presenting only the final implementation.
+The Git history includes AI co-author trailers. The [assessment audit](ASSESSMENT_CHECKLIST.md) notes gaps in historical attribution and trailer spacing. Codex also helped deploy the application to Vercel, configure Neon PostgreSQL and verify the live demo.
 
 **My reflection** — I decided how the application should work and described the flow to AI. AI created the implementation, and I verified the result. Working this way helped me learn how to design the architecture and research the project.
