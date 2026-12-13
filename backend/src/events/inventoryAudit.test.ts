@@ -121,7 +121,10 @@ describe('inventory concurrency audit', () => {
 
   it('never oversells the final seat to two concurrent customers', async () => {
     const concert = await event(1)
-    const results = await Promise.all([book(firstApp, concert.id, 1), book(secondApp, concert.id, 1)])
+    const otherCustomer = await user('USER')
+    const otherBooking = request(secondApp).post(`/api/events/${concert.id}/book`)
+      .set('Authorization', otherCustomer).send({ tickets: 1 })
+    const results = await Promise.all([book(firstApp, concert.id, 1), otherBooking])
     expect(results.map(result => result.status).sort()).toEqual([201, 409])
     expect(await seatsFor(concert.id)).toBe(0)
     expect(await firstDatabase.booking.count({ where: { eventId: concert.id, status: 'CONFIRMED' } })).toBe(1)

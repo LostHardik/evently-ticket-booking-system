@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { app, createApp } from './app.js'
 
 describe('GET /api/health', () => {
@@ -42,13 +42,27 @@ describe('API request handling', () => {
     expect(response.text).not.toContain('stack')
   })
 
-  it('allows the configured frontend origin', async () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('allows the default frontend origin when none is configured', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', undefined)
     const response = await request(app).get('/api/health').set('Origin', 'http://localhost:5173')
 
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173')
   })
 
+  it('uses the configured frontend origin instead of the default', async () => {
+    const origin = 'http://127.0.0.1:5196'
+    vi.stubEnv('FRONTEND_ORIGIN', origin)
+    const allowed = await request(app).get('/api/health').set('Origin', origin)
+    const denied = await request(app).get('/api/health').set('Origin', 'http://localhost:5173')
+
+    expect(allowed.headers['access-control-allow-origin']).toBe(origin)
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined()
+  })
+
   it('does not grant CORS access to another origin', async () => {
+    vi.stubEnv('FRONTEND_ORIGIN', 'http://localhost:5173')
     const response = await request(app).get('/api/health').set('Origin', 'https://other.example')
 
     expect(response.headers['access-control-allow-origin']).toBeUndefined()
