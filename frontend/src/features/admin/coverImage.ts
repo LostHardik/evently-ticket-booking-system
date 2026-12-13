@@ -1,4 +1,7 @@
-// Keep the image small enough to travel in the existing JSON event request.
+// Three bytes become four base64 characters. Stay within the API's 64 KiB limit.
+const maxEncodedLength = Math.floor(64 * 1024 / 3) * 4
+const webpPrefix = 'data:image/webp;base64,'
+
 export async function prepareCover(file: File): Promise<string> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
     throw new Error('Choose a JPG, PNG or WebP image.')
@@ -22,7 +25,7 @@ export async function prepareCover(file: File): Promise<string> {
         width, height, 0, 0, canvas.width, canvas.height)
       for (const quality of [0.85, 0.65, 0.45]) {
         const cover = canvas.toDataURL('image/webp', quality)
-        if (cover.startsWith('data:image/webp;base64,') && cover.length <= 87_380) return cover
+        if (cover.startsWith(webpPrefix) && cover.length - webpPrefix.length <= maxEncodedLength) return cover
       }
     }
     throw new Error('Could not prepare this cover. Try a smaller photo in Edge or Chrome.')

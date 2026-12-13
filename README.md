@@ -75,7 +75,13 @@ Anyone with access to the demo can change its shared events and bookings. Use fi
 
 Running setup again preserves bookings and skips existing event codes. To **clear all demo events and bookings** and reseed with fresh dates, run `npm run demo:setup -w backend -- --reset`. This command is for the demo schema only.
 
-Event covers are stored locally in [frontend/public/events](frontend/public/events/). Categories select the photograph, with a venue image for unlisted categories. See the [photo sources](docs/event-photos.md).
+### Event cover images
+
+In **Manage Events**, open **Create event** or **Edit event**. Under **Event image**, select a JPG, PNG or WebP file up to 5 MB. Check the 16:9 centre crop in the preview, then save. You can replace or remove a cover later. Events without a cover show a ticket illustration. The nine demo samples have [assigned photos](docs/event-photos.md).
+
+The browser compresses the cover to WebP (up to 64 KiB). PostgreSQL stores the preview with the event. The original file stays on your device. The event API accepts an optional `coverImage` WebP data URL. Omit it to keep the current image or send `null` to remove it.
+
+For an existing installation, stop the API, run `npm run db:generate -w backend`, `npm run db:migrate:deploy -w backend` and `npm run db:migrate:test -w backend`. If demo mode is enabled, also run `npm run demo:setup -w backend` without the reset flag. Restart the API.
 
 ## Screenshots
 
